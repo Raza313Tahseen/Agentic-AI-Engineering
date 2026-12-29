@@ -1,0 +1,524 @@
+# Introduction to LangGraph
+
+## 1. What Is LangGraph?
+
+**LangGraph** is an open-source framework for building stateful, multi-step applications powered by large language models (LLMs).
+
+It helps developers create AI agents and workflows that can:
+
+- Execute tasks through multiple steps.
+- Maintain information using shared state.
+- Make decisions based on conditions.
+- Repeat tasks through loops.
+- Coordinate multiple agents.
+- Pause execution for human approval.
+- Save and restore workflow progress using checkpointing.
+
+LangGraph is built around a graph-based execution model.
+
+Instead of treating an agent as a single LLM call, developers can define a workflow containing different components called **nodes** and connections called **edges**.
+
+These components determine how the application processes information and moves from one step to another.
+
+## 2. Why Do We Need LangGraph?
+
+A basic LLM application usually follows a simple process:
+
+```text
+      User Input
+          |
+          v
+         LLM
+          |
+          v
+      AI Response
+```
+
+This works well for simple questions and answers.
+
+However, complex agentic applications may require:
+
+- Multiple LLM calls.
+- External tool execution.
+- Conditional decisions.
+- Repeated execution.
+- Shared information between steps.
+- Human approval.
+- Recovery from interruptions.
+
+Managing these operations with a collection of independent function calls can become difficult.
+
+LangGraph provides a structured way to organize and control such workflows.
+
+### Example: AI Research Agent
+
+Imagine an AI agent that researches a topic and prepares a report.
+
+It may need to:
+
+1. Understand the research question.
+2. Create a research plan.
+3. Search the web.
+4. Analyze the collected information.
+5. Check whether enough information is available.
+6. Search again if necessary.
+7. Generate the final report.
+
+A graph-based workflow makes these steps easier to organize.
+
+## 3. How LangGraph Works
+
+LangGraph represents an application as a graph.
+
+A graph consists of three important concepts:
+
+1. **State:** Stores information shared across workflow steps.
+2. **Nodes:** Perform individual operations.
+3. **Edges:** Define how execution moves between nodes.
+
+### Basic Architecture
+
+```text
+             START
+               |
+               v
+          Input Node
+               |
+               v
+         Processing Node
+               |
+               v
+          Decision Node
+               |
+          +----+----+
+          |         |
+          v         v
+       Success    Retry
+          |         |
+          v         |
+          END <-----+
+```
+
+The workflow starts at an entry point, executes nodes, follows edges, and eventually reaches an ending point.
+
+Depending on the graph design, it may also revisit earlier nodes.
+
+## 4. Core Concepts of LangGraph
+
+Let's understand the three main building blocks.
+
+### 4.1 State
+
+**State** is the shared information that moves through a LangGraph workflow.
+
+It stores the data needed by different nodes.
+
+For example, an AI research agent may maintain state containing:
+
+- User's research question.
+- Research plan.
+- Search results.
+- Analysis.
+- Final report.
+
+A simplified state definition:
+
+```python
+from typing import TypedDict
+
+
+class ResearchState(TypedDict):
+    question: str
+    search_results: str
+    report: str
+```
+
+Here:
+
+- `question` stores the user's research question.
+- `search_results` stores collected information.
+- `report` stores the generated report.
+
+Nodes can read information from the state and return updates to it.
+
+State is not necessarily just a collection of permanent memories. It represents the data maintained during workflow execution.
+
+### 4.2 Nodes
+
+**Nodes** are individual units of work in a LangGraph application.
+
+A node is commonly implemented as a Python function that receives the current state and returns updates.
+
+For example:
+
+```python
+def research_node(state: ResearchState):
+    question = state["question"]
+
+    results = f"Research completed for: {question}"
+
+    return {
+        "search_results": results
+    }
+
+
+def report_node(state: ResearchState):
+    results = state["search_results"]
+
+    report = f"Final Report:\n{results}"
+
+    return {
+        "report": report
+    }
+```
+
+In this example:
+
+- `research_node` processes the research question.
+- `report_node` generates a report using the research results.
+
+These are simplified functions. They do not perform actual web searches or call an LLM.
+
+### 4.3 Edges
+
+**Edges** define the connections between nodes.
+
+They determine which node executes next.
+
+For example:
+
+```text
+       START
+          |
+          v
+     Research Node
+          |
+          v
+      Report Node
+          |
+          v
+         END
+```
+
+Here:
+
+- Execution starts at `START`.
+- The research node executes first.
+- The report node executes next.
+- The workflow finishes at `END`.
+
+LangGraph supports different types of edges, including normal connections and conditional routing.
+
+We will explore them in detail in the upcoming lessons.
+
+## 5. Important Features of LangGraph
+
+### 5.1 Stateful Workflows
+
+LangGraph allows information to be shared between different workflow steps through state.
+
+This makes it easier to manage multi-step applications.
+
+### 5.2 Conditional Routing
+
+A workflow can choose its next step based on the current state.
+
+For example:
+
+```text
+          Analyze Results
+                 |
+                 v
+         Enough Information?
+              /     \
+            Yes      No
+             |        |
+             v        v
+          Generate  Search Again
+           Report
+```
+
+### 5.3 Loops
+
+LangGraph supports workflows that revisit earlier nodes.
+
+For example, an agent can search for additional information when the current results are insufficient.
+
+### 5.4 Checkpointing
+
+Checkpointing allows the application to save workflow state at different execution points.
+
+It can support:
+
+- Resuming interrupted workflows.
+- Recovering from failures.
+- Inspecting previous states.
+- Human-in-the-loop interactions.
+
+Checkpointing requires a configured checkpointer. Persistence across application restarts also depends on the storage implementation.
+
+### 5.5 Human-in-the-Loop
+
+LangGraph supports pausing workflow execution to request human input.
+
+For example, an agent can prepare an email and pause before sending it.
+
+A human can review and approve the proposed action before the workflow continues.
+
+### 5.6 Multi-Agent Workflows
+
+LangGraph can coordinate multiple agents through graph-based workflows.
+
+For example:
+
+- Research Agent collects information.
+- Analysis Agent examines the results.
+- Reviewer Agent checks the output.
+- Orchestrator manages execution.
+
+## 6. LangGraph vs LangChain
+
+Both frameworks are used to build LLM-powered applications, but they have different primary focuses.
+
+| Feature | LangChain | LangGraph |
+|---|---|---|
+| Main Purpose | Building LLM applications and components | Building stateful workflows and agents |
+| Execution | Chains and agent abstractions | Graph-based execution |
+| State Management | Available through integrations and components | Central concept of workflow design |
+| Conditional Routing | Supported through application components | Explicit graph routing |
+| Loops | Can be implemented | First-class graph workflow capability |
+| Checkpointing | Depends on the components used | Built-in checkpointing architecture |
+| Human Approval | Can be implemented | Supports interrupt-based workflows |
+| Multi-Agent Systems | Supported | Supported through graph-based coordination |
+
+**Simple explanation:**
+
+- LangChain provides useful building blocks for LLM applications.
+- LangGraph provides a structured way to control complex, stateful workflows.
+
+They can also be used together.
+
+## 7. Installing LangGraph
+
+Before building a LangGraph application, install the package.
+
+```bash
+pip install langgraph
+```
+
+For an application that also uses LangChain's OpenAI integration:
+
+```bash
+pip install langgraph langchain-openai
+```
+
+You do not need an LLM API key for the basic example in the next section.
+
+## 8. Building Your First LangGraph Workflow
+
+Let's create a simple workflow with two nodes.
+
+The first node processes a user message.
+
+The second node generates a response using the processed information.
+
+### Step 1: Import Required Components
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+```
+
+Explanation:
+
+- `TypedDict` defines the structure of our state.
+- `StateGraph` creates a graph-based workflow.
+- `START` represents the workflow entry point.
+- `END` represents the workflow exit point.
+
+### Step 2: Define the State
+
+```python
+class AgentState(TypedDict):
+    message: str
+    response: str
+```
+
+Our state contains two fields:
+
+- `message`: Stores the user's input.
+- `response`: Stores the generated response.
+
+### Step 3: Create the Nodes
+
+```python
+def process_message(state: AgentState):
+    message = state["message"]
+
+    return {
+        "message": message
+    }
+
+
+def generate_response(state: AgentState):
+    message = state["message"]
+
+    response = f"You said: {message}"
+
+    return {
+        "response": response
+    }
+```
+
+The first node reads the message.
+
+The second node uses that message to create a response.
+
+This is a simple Python demonstration, not an actual LLM-powered agent.
+
+### Step 4: Create the Graph
+
+```python
+builder = StateGraph(AgentState)
+
+builder.add_node("process", process_message)
+builder.add_node("respond", generate_response)
+
+builder.add_edge(START, "process")
+builder.add_edge("process", "respond")
+builder.add_edge("respond", END)
+```
+
+Explanation:
+
+- `StateGraph(AgentState)` creates a graph using our state structure.
+- `add_node()` registers functions as graph nodes.
+- `add_edge()` connects the nodes.
+- The workflow starts with `process` and then moves to `respond`.
+
+### Step 5: Compile the Graph
+
+```python
+app = builder.compile()
+```
+
+Compilation prepares the graph for execution.
+
+### Step 6: Execute the Workflow
+
+```python
+result = app.invoke({
+    "message": "What is Agentic AI?",
+    "response": ""
+})
+
+print(result)
+```
+
+Expected output:
+
+```text
+{
+    'message': 'What is Agentic AI?',
+    'response': 'You said: What is Agentic AI?'
+}
+```
+
+The input state passes through both nodes, and the final state contains the response.
+
+### Complete Code
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+
+class AgentState(TypedDict):
+    message: str
+    response: str
+
+
+def process_message(state: AgentState):
+    message = state["message"]
+
+    return {
+        "message": message
+    }
+
+
+def generate_response(state: AgentState):
+    message = state["message"]
+
+    response = f"You said: {message}"
+
+    return {
+        "response": response
+    }
+
+
+builder = StateGraph(AgentState)
+
+builder.add_node("process", process_message)
+builder.add_node("respond", generate_response)
+
+builder.add_edge(START, "process")
+builder.add_edge("process", "respond")
+builder.add_edge("respond", END)
+
+app = builder.compile()
+
+result = app.invoke({
+    "message": "What is Agentic AI?",
+    "response": ""
+})
+
+print(result)
+```
+
+## 9. Where Is LangGraph Used?
+
+LangGraph can be used in many AI applications.
+
+| Application | How LangGraph Helps |
+|---|---|
+| AI Research Agents | Organizes research, analysis, and report generation |
+| Customer Support Agents | Routes requests and manages support workflows |
+| Coding Agents | Coordinates code generation, testing, and review |
+| RAG Applications | Manages retrieval, generation, and validation |
+| Multi-Agent Systems | Coordinates specialized agents |
+| Document Processing | Organizes extraction, classification, and validation |
+| Human Approval Systems | Pauses execution for human review |
+
+## 10. Best Practices When Using LangGraph
+
+- Keep each node focused on one responsibility.
+- Define state fields clearly.
+- Use conditional routing when decisions are required.
+- Avoid unnecessary workflow complexity.
+- Add error handling to important nodes.
+- Use checkpointing when workflow recovery is important.
+- Add execution limits to prevent endless loops.
+- Validate tool inputs and outputs.
+- Use human approval for sensitive operations.
+- Test individual nodes before testing the complete graph.
+
+## 11. Key Takeaways
+
+- LangGraph is a framework for building stateful, multi-step AI workflows.
+- It uses a graph-based execution model.
+- State stores information shared between workflow steps.
+- Nodes perform individual operations.
+- Edges control the execution path.
+- Conditional routing allows workflows to make decisions.
+- Loops support repeated execution.
+- Checkpointing helps save and recover workflow progress.
+- Interrupts support human-in-the-loop workflows.
+- LangGraph can be used to build single-agent and multi-agent systems.
+
+## What's Next?
+
+Now that we understand LangGraph and its basic architecture, let's explore its most important building blocks in greater detail.
+
+We will learn how to define, manage, and update state, and how nodes perform operations inside a workflow.
+
+**Next Topic:** [17. LangGraph State and Nodes](17-langgraph-state-and-nodes.md)
