@@ -1,0 +1,629 @@
+# 28. Agent Security and Permissions
+
+## 1. Introduction
+
+AI agents can interact with external tools, APIs, databases, files, and other systems.
+
+For example, an AI agent might:
+
+- Read files from a computer.
+- Access a database.
+- Search the internet.
+- Send emails.
+- Update customer records.
+- Execute Python code.
+- Connect to external services.
+
+These capabilities make agents useful, but they also introduce security risks.
+
+If an agent receives excessive permissions or its tools are not properly protected, it may access sensitive information or perform unauthorized operations.
+
+This is why **Agent Security and Permissions** are important parts of Agentic AI Engineering.
+
+Agent security focuses on protecting the agent system, its tools, data, users, and external integrations from unauthorized access and misuse.
+
+## 2. Why Agent Security Matters
+
+Traditional applications also require security, but AI agents introduce additional challenges.
+
+An agent may make decisions dynamically, select tools based on user requests, and process instructions from external sources.
+
+Without proper security controls, an agent may:
+
+- Access unauthorized data.
+- Execute dangerous operations.
+- Expose API credentials.
+- Modify protected database records.
+- Send information to untrusted services.
+- Perform actions on behalf of unauthorized users.
+- Be manipulated through malicious instructions.
+
+Security helps ensure that agents only access permitted resources and perform authorized actions.
+
+## 3. Authentication vs Authorization
+
+Authentication and authorization are two fundamental concepts in application security.
+
+### 3.1 Authentication
+
+Authentication verifies the identity of a user, application, or service.
+
+It answers:
+
+**Who are you?**
+
+Examples:
+
+- Username and password.
+- API keys.
+- Access tokens.
+- OAuth authentication.
+- Multi-factor authentication.
+
+Example:
+
+A user logs into an AI assistant using their account credentials.
+
+The application verifies their identity before allowing access.
+
+### 3.2 Authorization
+
+Authorization determines what an authenticated user or service is allowed to access or perform.
+
+It answers:
+
+**What are you allowed to do?**
+
+Examples:
+
+- Read files.
+- Update database records.
+- Access specific APIs.
+- Execute certain tools.
+- View particular information.
+
+### Authentication vs Authorization
+
+| Authentication | Authorization |
+|---|---|
+| Verifies identity. | Checks permissions. |
+| Answers who you are. | Answers what you can do. |
+| Happens before access is granted. | Determines permitted access and actions. |
+| Example: Login. | Example: Permission to read a database. |
+
+Both are necessary for secure agent systems.
+
+## 4. Role-Based Access Control (RBAC)
+
+Role-Based Access Control is a security model in which permissions are assigned to roles instead of assigning every permission individually to each user.
+
+For example:
+
+| Role | Permissions |
+|---|---|
+| Admin | Manage users, tools, and system settings. |
+| Research Agent | Search and read approved information. |
+| Support Agent | Access authorized customer support tools. |
+| Viewer | Read permitted information only. |
+
+Example:
+
+```text
+             Application
+                  |
+             User / Agent
+                  |
+             Assigned Role
+                  |
+          Permission Checking
+                  |
+          +-------+-------+
+          |               |
+        Allowed         Denied
+          |               |
+          v               v
+     Execute Action    Block Action
+```
+
+RBAC makes it easier to manage permissions when an application contains multiple users and agents.
+
+## 5. Least-Privilege Principle
+
+The Principle of Least Privilege means that a user, agent, or service should receive only the minimum permissions required to complete its task.
+
+For example:
+
+Imagine a research agent that needs to collect information from public websites.
+
+It may require:
+
+- Internet search permission.
+- Permission to read search results.
+
+It does not need:
+
+- Permission to delete files.
+- Access to private customer databases.
+- Permission to send emails.
+- Administrator privileges.
+
+Giving unnecessary permissions increases the potential impact of security failures.
+
+### Example
+
+```text
+Research Agent
+
+Required Permissions:
+    - Search Web
+    - Read Public Documents
+
+Unnecessary Permissions:
+    - Delete Files
+    - Modify Database
+    - Manage Users
+    - Access Admin Settings
+```
+
+**Remember:** More tools and permissions do not automatically make an agent better. Give each agent only the access it needs.
+
+## 6. Secure Tool Execution
+
+Tools allow agents to interact with external systems.
+
+However, tool execution should always be controlled by the application.
+
+For example, consider an agent with these tools:
+
+```text
+Available Tools:
+
+1. search_web()
+2. read_document()
+3. send_email()
+4. delete_file()
+5. update_database()
+```
+
+Not every agent or user should be allowed to execute every tool.
+
+### Secure Tool Execution Workflow
+
+```text
+         User Request
+              |
+              v
+           AI Agent
+              |
+              v
+       Tool Selection
+              |
+              v
+       Permission Check
+              |
+        +-----+-----+
+        |           |
+      Allowed     Denied
+        |           |
+        v           v
+   Validate       Reject
+   Arguments      Request
+        |
+        v
+   Human Approval
+   (If Required)
+        |
+        v
+   Execute Tool
+        |
+        v
+   Record Result
+```
+
+The application should check permissions before executing the tool.
+
+Additional safeguards should include:
+
+- Validate tool arguments.
+- Restrict accessible resources.
+- Set execution timeouts.
+- Handle errors safely.
+- Require approval for sensitive operations.
+- Record important security events.
+
+## 7. API Key and Secret Management
+
+AI agents often connect to external services using API keys and access tokens.
+
+Examples include:
+
+- Groq API.
+- OpenAI API.
+- Google Gemini API.
+- Tavily API.
+- Database credentials.
+
+These credentials must be protected.
+
+### Incorrect Approach
+
+Never hardcode API keys directly into application code.
+
+```python
+API_KEY = "your-real-secret-key"
+```
+
+This can expose credentials if the source code is shared or uploaded to GitHub.
+
+### Better Approach: Environment Variables
+
+Install the required package:
+
+```bash
+pip install python-dotenv
+```
+
+Create a `.env` file:
+
+```env
+GROQ_API_KEY=your_api_key
+TAVILY_API_KEY=your_api_key
+```
+
+Load the values in Python:
+
+```python
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+groq_api_key = os.getenv("GROQ_API_KEY")
+tavily_api_key = os.getenv("TAVILY_API_KEY")
+```
+
+Add `.env` to `.gitignore`:
+
+```gitignore
+.env
+.env.*
+!.env.example
+```
+
+You can provide an `.env.example` file containing placeholder values:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+TAVILY_API_KEY=your_tavily_api_key
+```
+
+For production systems, use a dedicated secrets manager or the hosting platform's secure environment-variable mechanism.
+
+**Important:** If a real API key is accidentally uploaded to a public repository, removing it from the code is not enough. Revoke or rotate the exposed credential immediately.
+
+## 8. Database Security for AI Agents
+
+Agents may need database access to retrieve or update information.
+
+For example, a customer support agent may access customer details or order information.
+
+Database security should include:
+
+### 8.1 Authentication
+
+Require valid credentials before allowing database connections.
+
+### 8.2 Authorization
+
+Restrict which tables, records, and operations an agent can access.
+
+### 8.3 Parameterized Queries
+
+Use parameterized queries instead of directly inserting user input into SQL statements.
+
+Unsafe example:
+
+```python
+query = f"SELECT * FROM users WHERE name = '{user_input}'"
+```
+
+Safer example using SQLite:
+
+```python
+import sqlite3
+
+connection = sqlite3.connect("example.db")
+
+cursor = connection.cursor()
+
+user_input = "Tahseen"
+
+cursor.execute(
+    "SELECT * FROM users WHERE name = ?",
+    (user_input,)
+)
+
+results = cursor.fetchall()
+
+print(results)
+```
+
+Parameterized queries help prevent SQL injection.
+
+### 8.4 Read-Only Access
+
+If an agent only needs to retrieve information, provide read-only database permissions.
+
+It should not receive permission to delete or modify records unnecessarily.
+
+### 8.5 Audit Logging
+
+Record important database operations so that suspicious or unexpected activity can be investigated.
+
+## 9. Sandboxing and Code Execution Security
+
+Some AI agents can execute Python code, shell commands, or other programs.
+
+This introduces serious security risks.
+
+For example, an agent might generate code that:
+
+- Deletes important files.
+- Reads sensitive directories.
+- Accesses environment variables.
+- Installs untrusted packages.
+- Runs unauthorized commands.
+
+### What Is Sandboxing?
+
+Sandboxing means executing code inside an isolated environment with restricted access to the host system and other resources.
+
+A sandbox can restrict:
+
+- File system access.
+- Network access.
+- CPU usage.
+- Memory usage.
+- Execution time.
+- Available system permissions.
+
+Example:
+
+```text
+              AI Agent
+                  |
+                  v
+            Generated Code
+                  |
+                  v
+              Sandbox
+                  |
+          +-------+-------+
+          |               |
+      Allowed         Restricted
+      Operation       Operation
+          |               |
+          v               v
+       Execute           Block
+```
+
+Technologies used for isolation include:
+
+- Docker containers.
+- Virtual machines.
+- Operating-system security mechanisms.
+- Dedicated remote code execution environments.
+
+**Important:** A normal Docker container is not automatically a complete security boundary. Production code execution requires careful isolation, restricted privileges, resource limits, and network controls.
+
+Never execute arbitrary model-generated code directly on a production host.
+
+## 10. Multi-Agent Security
+
+Multi-agent systems contain multiple agents with different responsibilities.
+
+For example:
+
+```text
+              Orchestrator
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+       Research  Analysis  Writing
+         Agent    Agent     Agent
+```
+
+Each agent should receive permissions appropriate to its responsibilities.
+
+Example:
+
+| Agent | Required Permissions |
+|---|---|
+| Research Agent | Search and read public information. |
+| Analysis Agent | Read approved research data. |
+| Writing Agent | Generate and update draft reports. |
+| Orchestrator | Assign tasks and manage workflow state. |
+
+Security considerations:
+
+- Verify agent identities when communication crosses service boundaries.
+- Restrict access to shared memory.
+- Validate messages received from other agents.
+- Prevent unauthorized tool access.
+- Protect shared databases.
+- Record important inter-agent operations.
+
+An agent should not automatically trust every message received from another agent.
+
+## 11. Secure MCP Integrations
+
+Model Context Protocol (MCP) allows AI applications to connect with external tools and resources through standardized interfaces.
+
+However, connecting an MCP server introduces additional security considerations.
+
+For example, an MCP server may expose tools for:
+
+- Reading files.
+- Searching databases.
+- Accessing external APIs.
+- Managing business applications.
+
+Important security practices include:
+
+1. Connect only to trusted MCP servers.
+2. Verify server identity and configuration.
+3. Use appropriate authentication.
+4. Grant minimum required permissions.
+5. Validate tool arguments.
+6. Protect credentials and access tokens.
+7. Review permissions before allowing sensitive operations.
+8. Monitor tool execution.
+
+### MCP Security Architecture
+
+```text
+             AI Application
+                   |
+                   v
+               MCP Client
+                   |
+             Authentication
+             and Connection
+                   |
+                   v
+                MCP Server
+                   |
+            Permission Checks
+                   |
+                   v
+             External System
+```
+
+**Important:** MCP standardizes communication between AI applications and servers. It does not automatically provide a universal authorization policy for every tool or external system. Authentication and permission enforcement must be implemented appropriately by the host, server, and connected services.
+
+## 12. Common Security Threats in Agent Systems
+
+| Threat | Description | Protection |
+|---|---|---|
+| Prompt Injection | Malicious instructions manipulate agent behavior. | Treat external content as untrusted and enforce tool permissions. |
+| API Key Exposure | Credentials become publicly accessible. | Secret management and credential rotation. |
+| SQL Injection | Malicious input manipulates database queries. | Parameterized queries and restricted database access. |
+| Unauthorized Tool Use | An agent performs an action without permission. | Application-level authorization. |
+| Data Leakage | Sensitive information is exposed. | Data minimization, access controls, and masking. |
+| Unsafe Code Execution | Generated code performs harmful operations. | Sandboxing and execution restrictions. |
+| Excessive Permissions | Agents receive unnecessary access. | Least privilege and role-based access control. |
+
+## 13. Practical Example: Basic Tool Permission Checking
+
+Let's create a simple Python example that checks whether an agent is allowed to use a tool.
+
+```python
+AGENT_PERMISSIONS = {
+    "research_agent": [
+        "search_web",
+        "read_document"
+    ],
+
+    "support_agent": [
+        "search_web",
+        "read_customer_record"
+    ]
+}
+
+
+def check_permission(agent, tool):
+
+    allowed_tools = AGENT_PERMISSIONS.get(agent, [])
+
+    if tool in allowed_tools:
+        return True
+
+    return False
+
+
+agent_name = "research_agent"
+tool_name = "delete_file"
+
+if check_permission(agent_name, tool_name):
+
+    print("Permission granted")
+
+else:
+
+    print("Permission denied")
+```
+
+Expected output:
+
+```text
+Permission denied
+```
+
+The research agent cannot execute the `delete_file` tool because it has not been granted that permission.
+
+This is a basic demonstration of application-level authorization.
+
+In production, permissions should be managed using authenticated identities, trusted policy storage, and checks performed immediately before the operation.
+
+## 14. Best Practices for Agent Security
+
+1. Authenticate users and services before granting access.
+2. Apply authorization checks to every sensitive operation.
+3. Follow the Principle of Least Privilege.
+4. Never hardcode API keys or credentials.
+5. Use secure secret management.
+6. Validate all tool arguments.
+7. Use parameterized database queries.
+8. Restrict code execution using isolated environments.
+9. Protect shared memory and inter-agent communication.
+10. Verify and restrict external integrations.
+11. Record security events and audit important operations.
+12. Rotate compromised credentials immediately.
+13. Review permissions regularly.
+14. Test the system against common security threats.
+
+## 15. Challenges in Agent Security
+
+Agent security introduces several engineering challenges:
+
+- **Dynamic behavior:** Agents may select different tools depending on the request.
+- **Permission complexity:** Different agents and users may require different access levels.
+- **External dependencies:** Third-party APIs and MCP servers introduce additional trust boundaries.
+- **Prompt injection:** External content can contain malicious instructions.
+- **Secret protection:** Credentials may accidentally appear in prompts, logs, or tool outputs.
+- **Multi-agent communication:** Incorrectly trusted messages may influence other agents.
+- **Code execution:** Generated code can perform unintended operations if isolation is weak.
+
+Security should therefore be designed into the system from the beginning rather than added only after deployment.
+
+## 16. Summary
+
+Agent Security and Permissions are essential for building trustworthy AI agent systems.
+
+Agents should only access authorized resources and perform operations within clearly defined security boundaries.
+
+Important concepts covered:
+
+- Authentication and authorization.
+- Role-Based Access Control (RBAC).
+- Principle of Least Privilege.
+- Secure tool execution.
+- API key and secret management.
+- Database security.
+- Sandboxing and code execution.
+- Multi-agent security.
+- Secure MCP integrations.
+- Common agent security threats.
+
+**Remember:** An agent's ability to use a tool does not mean it should always be allowed to use that tool.
+
+Security must be enforced at the application, tool, database, and infrastructure levels.
+
+---
+
+## What's Next?
+
+**29. Error Handling, Retries and Recovery**
+
+In the next chapter, we will learn how to handle failures in AI agents, implement retry strategies, manage API errors and timeouts, and recover interrupted workflows.
