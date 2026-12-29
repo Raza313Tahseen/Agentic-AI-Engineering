@@ -1,0 +1,812 @@
+# LangGraph Memory and Checkpointing
+
+## 1. Introduction
+
+In an AI agent, memory helps the system maintain information from previous interactions and tasks.
+
+For example, imagine a conversational AI assistant.
+
+A user asks:
+
+```text
+What is Agentic AI?
+```
+
+The assistant answers.
+
+Then the user asks:
+
+```text
+Can you explain its applications?
+```
+
+The assistant needs the previous conversation to understand what "its" refers to.
+
+Without access to previous information, the agent may not understand the context.
+
+**LangGraph provides state management and checkpointing mechanisms that help maintain and recover workflow information.**
+
+These mechanisms are useful for building conversational agents, multi-step workflows, and applications that need to resume interrupted tasks.
+
+## 2. What Is Memory in LangGraph?
+
+Memory in LangGraph refers to maintaining and accessing information across workflow steps and, when configured appropriately, across multiple interactions.
+
+LangGraph commonly uses state and checkpointing to support this functionality.
+
+Memory can help an agent:
+
+- Maintain conversation history.
+- Remember previous task information.
+- Continue interrupted workflows.
+- Access earlier execution results.
+- Maintain context across multiple interactions.
+
+For example, a research agent may need to remember:
+
+- The user's research question.
+- Previously collected search results.
+- Completed research steps.
+- Analysis from earlier steps.
+- The current execution status.
+
+## 3. Understanding State, Memory, and Checkpointing
+
+These concepts are related, but they are not identical.
+
+### State
+
+State stores the information used during graph execution.
+
+Example:
+
+```python
+{
+    "question": "What is Agentic AI?",
+    "research_results": "Research information...",
+    "report": ""
+}
+```
+
+### Memory
+
+Memory refers to information that an application maintains and retrieves to provide context for future operations.
+
+For example, an AI assistant may use previous conversation messages to understand a follow-up question.
+
+### Checkpointing
+
+Checkpointing saves snapshots of graph state during execution.
+
+These snapshots allow an application to inspect or resume workflow progress.
+
+### Comparison
+
+| Concept | Purpose |
+|---|---|
+| State | Stores information during workflow execution |
+| Memory | Maintains useful information for future context |
+| Checkpointing | Saves workflow state at execution points |
+
+**Important:** Checkpointing does not automatically create a complete long-term memory system. An application must decide what information to retain, how to retrieve it, and how long to keep it.
+
+## 4. What Is Checkpointing in LangGraph?
+
+**Checkpointing** is the process of saving the state of a LangGraph workflow at different points during execution.
+
+A checkpoint records information about a graph's execution so that the application can continue from a saved point when supported by the workflow configuration.
+
+### Why Is Checkpointing Important?
+
+Consider an AI research agent performing a complex task.
+
+It has completed:
+
+1. Understanding the research question.
+2. Searching for information.
+3. Analyzing the search results.
+
+Before generating the final report, the application gets interrupted.
+
+Without saved workflow progress, the application may need to repeat completed work.
+
+With checkpointing, the application can restore the saved state and continue the workflow.
+
+### Workflow
+
+```text
+          User Request
+                |
+                v
+          Research Node
+                |
+                v
+          Save Checkpoint
+                |
+                v
+          Analysis Node
+                |
+                v
+          Save Checkpoint
+                |
+                v
+          Report Node
+                |
+                v
+          Final Output
+```
+
+Checkpointing helps preserve execution progress between graph steps.
+
+## 5. How Checkpointing Works
+
+LangGraph uses a component called a **Checkpointer** to save and retrieve graph state.
+
+A checkpointer stores snapshots associated with a graph execution.
+
+A configurable identifier called `thread_id` helps identify the conversation or workflow whose state should be maintained.
+
+### Basic Workflow
+
+```text
+           User Request
+                 |
+                 v
+           LangGraph
+                 |
+                 v
+          Execute Node
+                 |
+                 v
+          Update State
+                 |
+                 v
+          Save Checkpoint
+                 |
+                 v
+          Next Node
+                 |
+                 v
+          Save Checkpoint
+                 |
+                 v
+            Workflow End
+```
+
+When the application invokes the graph again with the same thread identifier, the checkpointer can retrieve the relevant saved state.
+
+## 6. What Is Thread ID?
+
+A **thread ID** is an identifier used to associate graph execution and checkpoints with a particular conversation or workflow.
+
+For example:
+
+```python
+config = {
+    "configurable": {
+        "thread_id": "user_001"
+    }
+}
+```
+
+Here, `user_001` identifies a particular conversation or workflow thread.
+
+Another conversation can use a different identifier:
+
+```python
+config = {
+    "configurable": {
+        "thread_id": "user_002"
+    }
+}
+```
+
+This helps keep separate conversations from mixing their state.
+
+### Example
+
+```text
+Thread ID: user_001
+
+Message 1:
+What is Agentic AI?
+
+Message 2:
+Explain its architecture.
+
+Message 3:
+Give me a practical example.
+```
+
+The application can use the same thread ID to retrieve the previous conversation state.
+
+**Important:** A thread ID is not authentication or authorization. Real applications must independently verify user access to each thread.
+
+## 7. Types of Checkpointers in LangGraph
+
+LangGraph supports different checkpoint storage options.
+
+### 7.1 InMemorySaver
+
+`InMemorySaver` stores checkpoint data in memory.
+
+It is useful for:
+
+- Learning LangGraph.
+- Testing workflows.
+- Small demonstrations.
+- Temporary execution state.
+
+Example:
+
+```python
+from langgraph.checkpoint.memory import InMemorySaver
+
+checkpointer = InMemorySaver()
+```
+
+**Limitation:** Data is not preserved when the application process ends.
+
+### 7.2 SQLite Checkpointer
+
+SQLite-based checkpoint storage can save workflow information in a local database.
+
+It is useful for:
+
+- Local applications.
+- Development projects.
+- Small-scale persistence requirements.
+
+The SQLite checkpointer is provided by the separate `langgraph-checkpoint-sqlite` package.
+
+Installation:
+
+```bash
+pip install langgraph-checkpoint-sqlite
+```
+
+Example:
+
+```python
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+with SqliteSaver.from_conn_string("checkpoints.db") as checkpointer:
+    app = builder.compile(checkpointer=checkpointer)
+```
+
+This example uses a context manager to keep the SQLite connection available while the graph is used.
+
+### 7.3 PostgreSQL Checkpointer
+
+PostgreSQL-based checkpoint storage is suitable for applications requiring persistent database storage.
+
+It can be useful for:
+
+- Production applications.
+- Multi-user systems.
+- Persistent workflow state.
+- Applications with database infrastructure.
+
+The PostgreSQL integration is available through `langgraph-checkpoint-postgres`.
+
+Installation:
+
+```bash
+pip install langgraph-checkpoint-postgres
+```
+
+Example:
+
+```python
+from langgraph.checkpoint.postgres import PostgresSaver
+
+with PostgresSaver.from_conn_string(
+    "postgresql://user:password@localhost:5432/agent_db"
+) as checkpointer:
+
+    checkpointer.setup()
+
+    app = builder.compile(checkpointer=checkpointer)
+```
+
+Use appropriate database credentials and secure connection settings in real applications.
+
+### Comparison
+
+| Checkpointer | Storage | Common Use |
+|---|---|---|
+| InMemorySaver | Application memory | Learning and testing |
+| SqliteSaver | SQLite database | Local applications |
+| PostgresSaver | PostgreSQL database | Persistent applications |
+
+## 8. Building a Stateful LangGraph Application
+
+Let's build a simple application that maintains a conversation across multiple interactions.
+
+### Step 1: Install LangGraph
+
+```bash
+pip install langgraph
+```
+
+### Step 2: Import Required Components
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
+```
+
+### Step 3: Define the State
+
+```python
+class ChatState(TypedDict):
+    messages: list[str]
+```
+
+The `messages` field stores the conversation history.
+
+### Step 4: Create a Node
+
+```python
+def chat_node(state: ChatState):
+
+    messages = state["messages"]
+
+    latest_message = messages[-1]
+
+    response = f"You said: {latest_message}"
+
+    return {
+        "messages": [response]
+    }
+```
+
+This node reads the latest message and generates a simple response.
+
+### Step 5: Build the Graph
+
+```python
+builder = StateGraph(ChatState)
+
+builder.add_node("chat", chat_node)
+
+builder.add_edge(START, "chat")
+builder.add_edge("chat", END)
+```
+
+### Step 6: Configure the Checkpointer
+
+```python
+checkpointer = InMemorySaver()
+
+app = builder.compile(
+    checkpointer=checkpointer
+)
+```
+
+### Step 7: Configure the Thread ID
+
+```python
+config = {
+    "configurable": {
+        "thread_id": "conversation_001"
+    }
+}
+```
+
+### Step 8: First Interaction
+
+```python
+result = app.invoke(
+    {
+        "messages": ["What is Agentic AI?"]
+    },
+    config=config
+)
+
+print(result)
+```
+
+### Step 9: Second Interaction
+
+To append a new message to the existing conversation, use a message reducer.
+
+Update the state definition:
+
+```python
+from typing import Annotated
+from langgraph.graph.message import add_messages
+```
+
+For a real chat application, LangGraph's `MessagesState` or the `add_messages` reducer is generally preferable because it handles message objects.
+
+Here is a simpler custom-list version using a reducer:
+
+```python
+from typing import TypedDict, Annotated
+from operator import add
+
+
+class ChatState(TypedDict):
+    messages: Annotated[list[str], add]
+```
+
+Now the node can return only the new response:
+
+```python
+def chat_node(state: ChatState):
+
+    latest_message = state["messages"][-1]
+
+    response = f"You said: {latest_message}"
+
+    return {
+        "messages": [response]
+    }
+```
+
+Invoke the graph again with the same thread ID:
+
+```python
+result = app.invoke(
+    {
+        "messages": ["Explain its applications."]
+    },
+    config=config
+)
+
+print(result)
+```
+
+The reducer appends the new message to the existing list instead of replacing it.
+
+**Important:** When using a reducer, input messages and node-generated responses are both appended. A real conversational application should use structured message objects and distinguish user messages from assistant messages.
+
+## 9. Using MessagesState for Conversations
+
+LangGraph provides `MessagesState`, a predefined state structure designed for message-based applications.
+
+It uses message-aware state handling.
+
+### Example
+
+```python
+from langgraph.graph import StateGraph, START, END, MessagesState
+from langgraph.checkpoint.memory import InMemorySaver
+from langchain_core.messages import AIMessage
+
+
+def chatbot(state: MessagesState):
+
+    last_message = state["messages"][-1]
+
+    response = f"You said: {last_message.content}"
+
+    return {
+        "messages": [
+            AIMessage(content=response)
+        ]
+    }
+
+
+builder = StateGraph(MessagesState)
+
+builder.add_node("chatbot", chatbot)
+
+builder.add_edge(START, "chatbot")
+builder.add_edge("chatbot", END)
+
+checkpointer = InMemorySaver()
+
+app = builder.compile(checkpointer=checkpointer)
+
+config = {
+    "configurable": {
+        "thread_id": "chat_001"
+    }
+}
+
+result = app.invoke(
+    {
+        "messages": [
+            {"role": "user", "content": "What is LangGraph?"}
+        ]
+    },
+    config=config
+)
+
+print(result["messages"][-1].content)
+```
+
+Expected output:
+
+```text
+You said: What is LangGraph?
+```
+
+The message reducer preserves previous messages and adds the new assistant message.
+
+For this example, the response is simulated. It does not use an LLM.
+
+## 10. Viewing Previous Checkpoints
+
+LangGraph allows developers to inspect saved state using checkpoint history.
+
+Example:
+
+```python
+for checkpoint in app.get_state_history(config):
+    print(checkpoint.values)
+```
+
+This returns saved state snapshots associated with the configured thread.
+
+It can help developers:
+
+- Debug workflow execution.
+- Inspect previous states.
+- Understand how data changed.
+- Investigate interrupted workflows.
+
+The history is useful for understanding how an agent reached its current state.
+
+## 11. Resuming an Interrupted Workflow
+
+One important feature of LangGraph is its ability to pause and resume workflows.
+
+This is particularly useful for human-in-the-loop applications.
+
+For example:
+
+1. An agent prepares an email.
+2. The workflow pauses for human approval.
+3. The human reviews the email.
+4. The workflow resumes after receiving approval.
+5. The application executes the approved action.
+
+### Workflow
+
+```text
+            AI Agent
+                |
+                v
+          Prepare Action
+                |
+                v
+         Human Approval
+                |
+                v
+             PAUSE
+                |
+                v
+          Human Decision
+                |
+                v
+             RESUME
+                |
+          +-----+-----+
+          |           |
+       Approved    Rejected
+          |           |
+          v           v
+       Execute      Revise
+```
+
+### Example Using Interrupt
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import interrupt, Command
+
+
+class ApprovalState(TypedDict):
+    action: str
+    approved: bool
+    result: str
+
+
+def prepare_action(state: ApprovalState):
+    return {
+        "action": "Send an email to the recruiter"
+    }
+
+
+def approval_node(state: ApprovalState):
+
+    approved = interrupt({
+        "question": "Approve this action?",
+        "action": state["action"]
+    })
+
+    return {
+        "approved": approved
+    }
+
+
+def execute_action(state: ApprovalState):
+
+    if state["approved"]:
+        return {
+            "result": "Action approved and executed"
+        }
+
+    return {
+        "result": "Action rejected"
+    }
+
+
+builder = StateGraph(ApprovalState)
+
+builder.add_node("prepare", prepare_action)
+builder.add_node("approval", approval_node)
+builder.add_node("execute", execute_action)
+
+builder.add_edge(START, "prepare")
+builder.add_edge("prepare", "approval")
+builder.add_edge("approval", "execute")
+builder.add_edge("execute", END)
+
+checkpointer = InMemorySaver()
+
+app = builder.compile(checkpointer=checkpointer)
+
+config = {
+    "configurable": {
+        "thread_id": "approval_001"
+    }
+}
+
+# Start the workflow.
+result = app.invoke(
+    {
+        "action": "",
+        "approved": False,
+        "result": ""
+    },
+    config=config
+)
+
+# Resume after human approval.
+result = app.invoke(
+    Command(resume=True),
+    config=config
+)
+
+print(result)
+```
+
+**Important:** The example illustrates the interrupt and resume mechanism. In a real application, the first invocation pauses and returns control to the application. The application must collect an actual human decision and resume using that decision, for example:
+
+```python
+result = app.invoke(
+    Command(resume=True),
+    config=config
+)
+```
+
+The value supplied to `resume` should come from the human approval interface. The example's `resume=True` represents an approval for demonstration purposes.
+
+Also, an interrupt can cause its node to restart when the graph resumes. Therefore, operations before the interrupt should be designed carefully, and sensitive external actions should happen only after approval.
+
+## 12. Short-Term Memory vs Long-Term Memory
+
+LangGraph's checkpointing is useful for maintaining workflow and conversation state.
+
+However, applications may also require long-term memory.
+
+### Short-Term Memory
+
+Short-term memory maintains information within a particular conversation or workflow thread.
+
+Example:
+
+```text
+Thread ID: chat_001
+
+User:
+What is Agentic AI?
+
+Assistant:
+Agentic AI uses AI agents to complete tasks.
+
+User:
+Explain its architecture.
+```
+
+The assistant can use the previous messages as context.
+
+### Long-Term Memory
+
+Long-term memory stores information that may be useful across different conversations or workflow threads.
+
+For example:
+
+- User preferences.
+- Frequently used information.
+- Previously stored project details.
+- Reusable knowledge.
+
+LangGraph provides a Store abstraction for managing long-term memory separately from thread-specific checkpoint state.
+
+### Comparison
+
+| Feature | Short-Term Memory | Long-Term Memory |
+|---|---|---|
+| Scope | Current conversation or thread | Multiple conversations or threads |
+| Storage | Checkpointed graph state | Store or external database |
+| Purpose | Maintain current context | Retrieve reusable information |
+| Example | Previous chat messages | Saved user preferences |
+
+**Important:** A checkpointer and a long-term memory store solve different problems. They can be used together in the same application.
+
+## 13. Common Mistakes
+
+### Mistake 1: Using Different Thread IDs
+
+If you want to continue an existing conversation, use the same thread ID.
+
+A different thread ID identifies a separate conversation.
+
+### Mistake 2: Assuming InMemorySaver Is Permanent
+
+In-memory checkpoint data is lost when the application process ends.
+
+Use persistent storage when state must survive application restarts.
+
+### Mistake 3: Confusing Checkpointing with Long-Term Memory
+
+Checkpointing saves workflow state.
+
+It does not automatically provide semantic search or a complete long-term memory system.
+
+### Mistake 4: Forgetting Message Reducers
+
+Without a suitable reducer, new message updates may replace the previous message list.
+
+Use `MessagesState` or an appropriate message reducer for conversational applications.
+
+### Mistake 5: Ignoring Data Security
+
+Checkpointed state may contain private conversation data or sensitive information.
+
+Protect the storage, enforce access controls, and define retention policies.
+
+## 14. Best Practices
+
+- Use clear thread identifiers.
+- Keep different users' threads separate.
+- Choose a suitable checkpointer for your application.
+- Use persistent storage when required.
+- Use message-aware state for chat applications.
+- Keep workflow state separate from reusable long-term memories.
+- Protect checkpoint data with proper access controls.
+- Define data retention and deletion policies.
+- Use checkpoint history for debugging.
+- Test pause and resume operations.
+- Make sensitive external operations safe to retry.
+- Validate human approval before executing important actions.
+
+## 15. Key Takeaways
+
+- LangGraph uses state to maintain information during workflow execution.
+- Memory helps agents access useful information from previous interactions.
+- Checkpointing saves snapshots of graph state.
+- Checkpointers manage the saving and retrieval of checkpoints.
+- `thread_id` identifies a conversation or workflow thread.
+- `InMemorySaver` is useful for development and testing.
+- SQLite and PostgreSQL checkpointers support persistent storage.
+- `MessagesState` helps manage conversation messages.
+- `get_state_history()` allows developers to inspect previous checkpoints.
+- Interrupts and checkpointing support human-in-the-loop workflows.
+- Long-term memory can be implemented separately using a Store or external storage.
+
+## What's Next?
+
+Now that we understand LangGraph state, nodes, edges, routing, memory, and checkpointing, we are ready to build a practical AI agent.
+
+In the next lesson, we will combine these concepts to create our first AI agent using LangGraph.
+
+**Next Topic:** [20. Building Your First AI Agent](20-building-your-first-ai-agent.md)
