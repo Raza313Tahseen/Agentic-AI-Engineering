@@ -1,0 +1,670 @@
+# LangGraph Edges and Routing
+
+## 1. Introduction
+
+In LangGraph, **Edges** define how execution moves between nodes.
+
+Nodes perform operations, while edges determine which node should execute next.
+
+For example, consider an AI research workflow:
+
+1. Research information.
+2. Analyze the results.
+3. Check whether enough information is available.
+4. Generate a report or search again.
+
+Edges connect these operations and control the execution flow.
+
+In LangGraph, there are different ways to connect nodes:
+
+- Normal Edges
+- Conditional Edges
+- Entry and Exit Points
+- Loops
+
+Let's understand each concept.
+
+## 2. What Are Edges in LangGraph?
+
+An **Edge** is a connection between two nodes that determines the next execution step.
+
+Consider this simple workflow:
+
+```text
+       START
+          |
+          v
+     Research Node
+          |
+          v
+     Analysis Node
+          |
+          v
+      Report Node
+          |
+          v
+         END
+```
+
+Here:
+
+- `START` begins workflow execution.
+- `Research Node` collects information.
+- `Analysis Node` processes the information.
+- `Report Node` generates the final report.
+- `END` finishes the workflow.
+
+The connections between these components are edges.
+
+## 3. Types of Edges in LangGraph
+
+### 3.1 Normal Edges
+
+A **Normal Edge** connects one node directly to another node.
+
+It does not make a routing decision.
+
+The next node is predetermined.
+
+### Example
+
+```text
+       START
+          |
+          v
+       Node A
+          |
+          v
+       Node B
+          |
+          v
+       Node C
+          |
+          v
+         END
+```
+
+### Python Implementation
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+
+class AgentState(TypedDict):
+    message: str
+
+
+def node_a(state: AgentState):
+    return {"message": "Processed by Node A"}
+
+
+def node_b(state: AgentState):
+    return {"message": state["message"] + " -> Node B"}
+
+
+def node_c(state: AgentState):
+    return {"message": state["message"] + " -> Node C"}
+
+
+builder = StateGraph(AgentState)
+
+builder.add_node("A", node_a)
+builder.add_node("B", node_b)
+builder.add_node("C", node_c)
+
+builder.add_edge(START, "A")
+builder.add_edge("A", "B")
+builder.add_edge("B", "C")
+builder.add_edge("C", END)
+
+app = builder.compile()
+
+result = app.invoke({"message": "Start"})
+
+print(result)
+```
+
+**Expected Output:**
+
+```text
+{
+    'message': 'Processed by Node A -> Node B -> Node C'
+}
+```
+
+### When to Use Normal Edges
+
+- Fixed workflows.
+- Sequential processing.
+- Tasks with predictable execution order.
+- Simple data-processing pipelines.
+
+## 4. Conditional Edges
+
+A **Conditional Edge** allows a workflow to choose its next node based on a condition.
+
+Unlike normal edges, the next execution step is determined dynamically.
+
+For example, an AI research agent may need to check whether enough search results are available.
+
+- If enough information is available, generate the report.
+- Otherwise, search for more information.
+
+### Workflow
+
+```text
+           Research Node
+                  |
+                  v
+           Check Results
+                  |
+            +-----+-----+
+            |           |
+          Enough      Not Enough
+            |           |
+            v           v
+        Report Node  Search Again
+            |           |
+            v           |
+           END <--------+
+```
+
+### Python Implementation
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+
+class AgentState(TypedDict):
+    results: int
+    status: str
+
+
+def check_results(state: AgentState):
+    return {
+        "status": "checking"
+    }
+
+
+def generate_report(state: AgentState):
+    return {
+        "status": "Report generated"
+    }
+
+
+def search_again(state: AgentState):
+    return {
+        "results": state["results"] + 1,
+        "status": "Searching again"
+    }
+
+
+def route_results(state: AgentState):
+
+    if state["results"] >= 3:
+        return "report"
+
+    return "search"
+
+
+builder = StateGraph(AgentState)
+
+builder.add_node("check", check_results)
+builder.add_node("report", generate_report)
+builder.add_node("search", search_again)
+
+builder.add_edge(START, "check")
+
+builder.add_conditional_edges(
+    "check",
+    route_results,
+    {
+        "report": "report",
+        "search": "search"
+    }
+)
+
+builder.add_edge("search", "check")
+builder.add_edge("report", END)
+
+app = builder.compile()
+
+result = app.invoke({
+    "results": 1,
+    "status": ""
+})
+
+print(result)
+```
+
+**Expected Output:**
+
+```text
+{
+    'results': 3,
+    'status': 'Report generated'
+}
+```
+
+### Understanding the Code
+
+**Step 1:** `check_results()` processes the current state.
+
+**Step 2:** `route_results()` checks the number of available results.
+
+**Step 3:** If the number is at least 3, the workflow moves to `report`.
+
+**Step 4:** Otherwise, it moves to `search`.
+
+**Step 5:** `search_again()` increases the result count and sends execution back to `check`.
+
+The process continues until the condition is satisfied.
+
+The example uses a simulated search operation. It does not perform an actual web search.
+
+### Important Function
+
+```python
+builder.add_conditional_edges(
+    "check",
+    route_results,
+    {
+        "report": "report",
+        "search": "search"
+    }
+)
+```
+
+This function connects a node to a routing function.
+
+The routing function returns a destination key, and the mapping identifies the corresponding node.
+
+The mapping is optional when the routing function directly returns a valid node name.
+
+## 5. Entry and Exit Points
+
+LangGraph provides special markers to control where workflow execution starts and finishes.
+
+### START
+
+`START` represents the beginning of graph execution.
+
+Example:
+
+```python
+builder.add_edge(START, "research")
+```
+
+This means execution begins with the research node.
+
+### END
+
+`END` represents the completion of graph execution.
+
+Example:
+
+```python
+builder.add_edge("report", END)
+```
+
+This means the workflow finishes after the report node.
+
+### Complete Flow
+
+```text
+        START
+           |
+           v
+       Research
+           |
+           v
+        Analysis
+           |
+           v
+         Report
+           |
+           v
+          END
+```
+
+## 6. What Is Routing in LangGraph?
+
+**Routing** is the process of selecting the next node or workflow based on the current state or a decision.
+
+Routing is commonly implemented using conditional edges.
+
+### Example: Customer Support Agent
+
+Imagine an AI customer support system that receives different types of requests.
+
+It needs to direct each request to the appropriate processing node.
+
+```text
+              User Request
+                    |
+                    v
+              Request Router
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       Billing  Technical  General
+        Node      Node      Node
+          |         |         |
+          +---------+---------+
+                    |
+                    v
+                   END
+```
+
+### Python Implementation
+
+```python
+from typing import TypedDict, Literal
+from langgraph.graph import StateGraph, START, END
+
+
+class SupportState(TypedDict):
+    category: str
+    response: str
+
+
+def billing_node(state: SupportState):
+    return {
+        "response": "Handling billing request."
+    }
+
+
+def technical_node(state: SupportState):
+    return {
+        "response": "Handling technical issue."
+    }
+
+
+def general_node(state: SupportState):
+    return {
+        "response": "Handling general inquiry."
+    }
+
+
+def route_request(
+    state: SupportState
+) -> Literal["billing", "technical", "general"]:
+
+    category = state["category"].lower()
+
+    if category == "billing":
+        return "billing"
+
+    elif category == "technical":
+        return "technical"
+
+    return "general"
+
+
+builder = StateGraph(SupportState)
+
+builder.add_node("billing", billing_node)
+builder.add_node("technical", technical_node)
+builder.add_node("general", general_node)
+
+builder.add_conditional_edges(
+    START,
+    route_request
+)
+
+builder.add_edge("billing", END)
+builder.add_edge("technical", END)
+builder.add_edge("general", END)
+
+app = builder.compile()
+
+result = app.invoke({
+    "category": "technical",
+    "response": ""
+})
+
+print(result)
+```
+
+**Expected Output:**
+
+```text
+{
+    'category': 'technical',
+    'response': 'Handling technical issue.'
+}
+```
+
+The routing function examines the category and selects the appropriate node.
+
+In a real application, an LLM or classification model could help identify the request category.
+
+## 7. What Are Loops in LangGraph?
+
+A **Loop** allows execution to return to an earlier node.
+
+This is useful when a task requires multiple attempts or repeated processing.
+
+For example:
+
+- Search for information.
+- Evaluate the results.
+- Search again if information is insufficient.
+- Stop when enough information is collected.
+
+### Workflow
+
+```text
+         Research Node
+                |
+                v
+         Evaluation Node
+                |
+          +-----+-----+
+          |           |
+       Complete    Incomplete
+          |           |
+          v           v
+         END      Research Node
+```
+
+### Why Are Loops Useful?
+
+Loops help agents:
+
+- Retry failed operations.
+- Improve generated outputs.
+- Collect additional information.
+- Validate results repeatedly.
+- Continue until a stopping condition is met.
+
+**Important:** Always define suitable stopping conditions or execution limits. Otherwise, a graph may continue looping without completing its task.
+
+## 8. Normal Edges vs Conditional Edges
+
+| Feature | Normal Edge | Conditional Edge |
+|---|---|---|
+| Execution | Predetermined | Based on a decision |
+| Routing | Fixed | Dynamic |
+| Decision Function | Not required | Usually required |
+| Complexity | Simple | More flexible |
+| Example | Research → Analysis | Enough results? → Report or Search |
+
+**Simple explanation:**
+
+- Normal Edge: Always go to the next specified node.
+- Conditional Edge: Decide which node should execute next.
+
+## 9. Building a Complete Conditional Workflow
+
+Let's create another practical example.
+
+Our goal is to build an AI content workflow that:
+
+1. Receives text.
+2. Checks its length.
+3. Generates a short or long response based on the length.
+
+### Complete Code
+
+```python
+from typing import TypedDict, Literal
+from langgraph.graph import StateGraph, START, END
+
+
+class ContentState(TypedDict):
+    text: str
+    category: str
+    result: str
+
+
+def classify_content(state: ContentState):
+
+    text = state["text"]
+
+    if len(text) <= 50:
+        category = "short"
+    else:
+        category = "long"
+
+    return {
+        "category": category
+    }
+
+
+def short_node(state: ContentState):
+
+    return {
+        "result": "Short content processed."
+    }
+
+
+def long_node(state: ContentState):
+
+    return {
+        "result": "Long content processed."
+    }
+
+
+def route_content(
+    state: ContentState
+) -> Literal["short", "long"]:
+
+    return state["category"]
+
+
+builder = StateGraph(ContentState)
+
+builder.add_node("classify", classify_content)
+builder.add_node("short", short_node)
+builder.add_node("long", long_node)
+
+builder.add_edge(START, "classify")
+
+builder.add_conditional_edges(
+    "classify",
+    route_content
+)
+
+builder.add_edge("short", END)
+builder.add_edge("long", END)
+
+app = builder.compile()
+
+result = app.invoke({
+    "text": "Learning LangGraph is important.",
+    "category": "",
+    "result": ""
+})
+
+print(result)
+```
+
+**Expected Output:**
+
+```text
+{
+    'text': 'Learning LangGraph is important.',
+    'category': 'short',
+    'result': 'Short content processed.'
+}
+```
+
+This example demonstrates how conditional routing selects different execution paths based on state.
+
+## 10. How Edges and Routing Are Used in AI Agents
+
+Edges and routing are useful in many agentic applications.
+
+| Application | Routing Example |
+|---|---|
+| AI Research Agent | Search more or generate a report |
+| Customer Support Agent | Billing, technical, or general support |
+| Coding Agent | Generate code, test, or fix errors |
+| RAG Application | Retrieve documents or answer directly |
+| Multi-Agent System | Select the appropriate specialized agent |
+| Human Approval Workflow | Execute an approved action or request revision |
+
+## 11. Common Mistakes
+
+### Mistake 1: Incorrect Node Names
+
+The destination returned by a routing function must match a registered node name or a valid mapping key.
+
+### Mistake 2: Forgetting to Add Edges
+
+Registering nodes does not automatically define how they connect.
+
+You must configure the execution path.
+
+### Mistake 3: Incorrect Routing Conditions
+
+If routing conditions are poorly designed, the workflow may select the wrong node.
+
+### Mistake 4: Creating Infinite Loops
+
+A loop without a suitable stopping condition may run indefinitely.
+
+Add limits and clear completion conditions.
+
+### Mistake 5: Confusing Nodes with Edges
+
+Remember:
+
+- Nodes perform operations.
+- Edges connect nodes and control execution flow.
+
+## 12. Best Practices
+
+- Use normal edges for predictable execution paths.
+- Use conditional edges when decisions are required.
+- Keep routing functions simple and focused.
+- Return valid destination names from routing functions.
+- Define clear stopping conditions for loops.
+- Add retry limits and error handling.
+- Keep workflow diagrams updated.
+- Test every possible routing path.
+- Avoid unnecessary branches.
+- Use human approval for sensitive actions.
+
+## 13. Key Takeaways
+
+- Edges control how execution moves between nodes.
+- Normal edges define fixed connections.
+- Conditional edges select the next node based on a decision.
+- Routing directs execution to the appropriate workflow.
+- `START` represents the beginning of execution.
+- `END` represents the completion of execution.
+- Loops allow workflows to revisit earlier nodes.
+- Conditional routing makes agentic workflows more flexible.
+- Execution limits help prevent endless loops.
+- Nodes perform operations, while edges control the execution path.
+
+## What's Next?
+
+Now that we understand how nodes connect and how routing decisions work, let's explore how LangGraph maintains information across workflow executions.
+
+**Next Topic:** [19. LangGraph Memory and Checkpointing](19-langgraph-memory-and-checkpointing.md)
