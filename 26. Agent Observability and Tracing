@@ -1,0 +1,483 @@
+# 26. Agent Observability and Tracing
+
+## 1. Introduction
+
+AI agents can perform multiple operations before generating a final response.
+
+For example, a research agent might:
+
+1. Receive a user request.
+2. Analyze the request.
+3. Create a research plan.
+4. Call a search tool.
+5. Collect information.
+6. Analyze the results.
+7. Generate a final report.
+
+If the agent produces an incorrect response or fails during execution, how do we identify what went wrong?
+
+This is where **Agent Observability and Tracing** become important.
+
+Observability helps developers understand the internal behavior and performance of an agent by collecting information about its execution.
+
+Tracing helps developers follow individual operations and understand how different components interact during a task.
+
+These concepts help us monitor, debug, and maintain reliable AI agent systems.
+
+## 2. What Is Agent Observability?
+
+Agent observability is the process of collecting and analyzing information about an agent's internal execution and external behavior.
+
+It helps developers understand:
+
+- What the agent is doing.
+- Which tools it is using.
+- How long each operation takes.
+- Where errors occur.
+- How many LLM calls are made.
+- How many tokens are consumed.
+- Why a workflow failed or became slow.
+
+For example, imagine a customer support agent that uses an LLM and a database tool.
+
+Observability can help us identify whether a failure occurred during LLM processing, database access, or response generation.
+
+## 3. What Is Agent Tracing?
+
+Tracing is the process of recording the sequence of operations performed during a particular request or workflow.
+
+Each operation can be represented as a **span**.
+
+A collection of related spans forms a trace.
+
+For example:
+
+```text
+Trace: Research Agent Execution
+|
+|-- Span 1: Receive User Request
+|
+|-- Span 2: LLM Processing
+|
+|-- Span 3: Search Tool Call
+|
+|-- Span 4: Process Search Results
+|
+|-- Span 5: Generate Final Report
+|
+|-- Span 6: Return Response
+```
+
+Each span can contain information such as:
+
+- Operation name
+- Start time
+- End time
+- Duration
+- Status
+- Relevant metadata
+- Error details, if any
+
+Tracing helps us understand the complete execution path of an agent.
+
+## 4. Three Main Pillars of Observability
+
+Traditional software observability commonly uses three main pillars:
+
+### 4.1 Logs
+
+Logs are records of events that happen inside an application.
+
+They help developers understand what happened during execution.
+
+Example:
+
+```text
+[INFO] Agent started
+[INFO] User request received
+[INFO] Search tool selected
+[INFO] Search completed
+[ERROR] Database connection failed
+```
+
+Common log levels:
+
+| Level | Purpose |
+|---|---|
+| DEBUG | Detailed debugging information |
+| INFO | Normal application events |
+| WARNING | Unexpected situations that may need attention |
+| ERROR | An operation failed |
+| CRITICAL | A serious application failure |
+
+### 4.2 Metrics
+
+Metrics are numerical measurements used to monitor application performance and behavior.
+
+Important agent metrics include:
+
+| Metric | Description |
+|---|---|
+| Task Success Rate | Percentage of successfully completed tasks |
+| Response Latency | Time taken to generate a response |
+| Tool Failure Rate | Percentage of failed tool executions |
+| Token Usage | Number of input and output tokens consumed |
+| API Cost | Cost of LLM and external API usage |
+| Error Rate | Frequency of execution failures |
+| Request Count | Number of agent requests processed |
+
+Example:
+
+```text
+Agent Performance Dashboard
+
+Total Requests:       1,000
+Successful Requests:    920
+Failed Requests:         80
+Average Latency:        2.4 seconds
+Tool Failure Rate:       3%
+```
+
+These values are illustrative.
+
+### 4.3 Traces
+
+Traces show how a request moves through different components of an application.
+
+For example:
+
+```text
+User Request
+     |
+     v
+Agent
+     |
+     v
+LLM Call
+     |
+     v
+Search Tool
+     |
+     v
+Database
+     |
+     v
+Final Response
+```
+
+Tracing helps developers identify slow operations, failed tool calls, and unnecessary processing steps.
+
+## 5. Observability vs Monitoring vs Tracing vs Logging
+
+These concepts are related but serve different purposes.
+
+| Concept | Main Purpose |
+|---|---|
+| Observability | Understand internal system behavior |
+| Monitoring | Track system health and detect problems |
+| Logging | Record individual application events |
+| Tracing | Follow operations across a workflow |
+
+**Example:**
+
+Suppose an AI agent takes 15 seconds to complete a task.
+
+- Monitoring tells us that response latency is unusually high.
+- Logging shows which events occurred.
+- Tracing identifies which operation consumed most of the time.
+- Observability helps us investigate the overall behavior and understand the cause.
+
+## 6. Understanding Agent Execution Traces
+
+A trace can contain multiple spans representing different operations.
+
+Consider a research agent:
+
+```text
+Trace ID: research-001
+
+Agent Execution
+|
+|-- LLM Request
+|     Duration: 1.2 seconds
+|     Status: Success
+|
+|-- Search Tool
+|     Duration: 2.1 seconds
+|     Status: Success
+|
+|-- Result Processing
+|     Duration: 0.5 seconds
+|     Status: Success
+|
+|-- Final LLM Request
+      Duration: 1.8 seconds
+      Status: Success
+```
+
+Total execution time is approximately 5.6 seconds, excluding any unrecorded overhead.
+
+By inspecting the trace, developers can understand which operations contribute most to execution time.
+
+### Important Trace Fields
+
+| Field | Description |
+|---|---|
+| Trace ID | Identifies a complete execution trace |
+| Span ID | Identifies an individual operation |
+| Parent Span ID | Connects a child operation to its parent |
+| Operation Name | Describes the operation |
+| Start Time | When the operation started |
+| Duration | How long the operation took |
+| Status | Success, error, or another recorded state |
+| Attributes | Additional information about the operation |
+
+Trace IDs are particularly useful when investigating a specific user request.
+
+## 7. Observability in Multi-Agent Systems
+
+Observability becomes even more important when multiple agents work together.
+
+Consider a multi-agent research system with:
+
+- Orchestrator Agent
+- Research Agent
+- Analysis Agent
+- Writing Agent
+- Reviewer Agent
+
+Each agent performs different operations.
+
+```text
+                  User Request
+                       |
+                       v
+               Orchestrator Agent
+                       |
+          +------------+------------+
+          |            |            |
+          v            v            v
+      Research      Analysis      Writing
+       Agent         Agent         Agent
+          |            |            |
+          +------------+------------+
+                       |
+                       v
+                Reviewer Agent
+                       |
+                       v
+                  Final Output
+```
+
+Observability helps developers track:
+
+- Which agent received a task.
+- Which agent completed its work.
+- How agents communicated.
+- How long each agent took.
+- Whether an agent failed.
+- Whether a task was retried.
+- Where the complete workflow stopped.
+
+Without proper tracing, debugging a multi-agent system can become difficult.
+
+## 8. Practical Example: Python Logging
+
+Python provides a built-in `logging` module for recording application events.
+
+Let's create a simple example.
+
+```python
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
+
+def research_agent(query):
+
+    logging.info("Research agent started")
+
+    if not query:
+        logging.error("Empty research query received")
+        return None
+
+    logging.info("Processing query: %s", query)
+
+    result = f"Research completed for: {query}"
+
+    logging.info("Research completed successfully")
+
+    return result
+
+
+response = research_agent("Agentic AI")
+
+print(response)
+```
+
+Example output:
+
+```text
+INFO - Research agent started
+INFO - Processing query: Agentic AI
+INFO - Research completed successfully
+
+Research completed for: Agentic AI
+```
+
+This example demonstrates basic logging. It does not provide distributed tracing or automatically capture LLM and tool calls.
+
+## 9. Practical Example: Measuring Execution Time
+
+We can use Python's `time` module to measure how long an operation takes.
+
+```python
+import time
+
+def research_agent():
+
+    start_time = time.perf_counter()
+
+    print("Research agent started")
+
+    # Simulate an operation
+    time.sleep(2)
+
+    print("Research completed")
+
+    end_time = time.perf_counter()
+
+    duration = end_time - start_time
+
+    print(f"Execution time: {duration:.2f} seconds")
+
+
+research_agent()
+```
+
+Example output:
+
+```text
+Research agent started
+Research completed
+Execution time: 2.00 seconds
+```
+
+This is a basic latency measurement. In real applications, each important operation should be measured separately.
+
+## 10. Observability Tools and Frameworks
+
+Several tools help developers monitor and trace LLM applications and agent workflows.
+
+| Tool | Purpose |
+|---|---|
+| LangSmith | LLM application tracing, debugging, and evaluation |
+| OpenTelemetry | Vendor-neutral instrumentation and distributed tracing |
+| Langfuse | LLM application observability and tracing |
+| Arize Phoenix | Tracing and evaluation of LLM applications |
+| Prometheus | Collecting and querying numerical metrics |
+| Grafana | Visualizing metrics and monitoring dashboards |
+| Python Logging | Recording application events |
+
+### 10.1 LangSmith
+
+LangSmith helps developers inspect LLM application and agent execution.
+
+It can help with:
+
+- Tracking LLM calls.
+- Inspecting tool execution.
+- Viewing execution traces.
+- Debugging workflows.
+- Evaluating agent outputs.
+
+It is especially useful when working with LangChain and LangGraph applications.
+
+### 10.2 OpenTelemetry
+
+OpenTelemetry is an open-source observability framework.
+
+It provides standards and tools for collecting:
+
+- Traces
+- Metrics
+- Logs
+
+It helps connect different services and components through consistent instrumentation.
+
+### 10.3 Langfuse
+
+Langfuse is an LLM observability platform.
+
+It supports:
+
+- LLM call tracing.
+- Token and cost tracking.
+- Performance monitoring.
+- Prompt management.
+- Evaluation workflows.
+
+## 11. Best Practices for Agent Observability
+
+1. Use structured logs instead of unorganized print statements.
+2. Assign unique trace IDs to requests.
+3. Record important agent and tool operations.
+4. Measure latency for individual operations.
+5. Monitor token consumption and API costs.
+6. Track tool failures and retry attempts.
+7. Use tracing for complex multi-step workflows.
+8. Monitor each agent independently in multi-agent systems.
+9. Avoid logging passwords, API keys, or sensitive user information.
+10. Set alerts for important failures and abnormal behavior.
+
+**Security reminder:** Logs and traces can contain private information. Apply access controls, data masking, retention policies, and careful logging practices.
+
+## 12. Challenges in Agent Observability
+
+Some common challenges include:
+
+- **Complex workflows:** Agents may execute many operations and tool calls.
+- **High execution volume:** Large systems generate substantial logs and traces.
+- **Sensitive information:** Traces may accidentally contain private data or secrets.
+- **Performance overhead:** Instrumentation and telemetry collection consume resources.
+- **Distributed execution:** Multi-agent systems may run across different services.
+- **Debugging non-deterministic behavior:** The same request may follow different execution paths.
+
+Good observability design should balance debugging needs, performance, security, and cost.
+
+## 13. Summary
+
+Agent Observability and Tracing help developers understand what happens inside AI agent systems during execution.
+
+The three main pillars are:
+
+- Logs – Record application events.
+- Metrics – Measure application performance.
+- Traces – Follow operations across workflows.
+
+Important concepts covered:
+
+- Agent observability
+- Execution tracing
+- Logs and metrics
+- Trace IDs and spans
+- Multi-agent observability
+- Python logging
+- Execution-time measurement
+- LangSmith
+- OpenTelemetry
+- Langfuse
+
+**Remember:** Testing helps us identify whether an agent works correctly. Observability helps us understand what happens when the agent runs.
+
+Both are essential for building reliable agentic systems.
+
+---
+
+## What's Next?
+
+**27. AI Guardrails and Safety**
+
+In the next chapter, we will learn how to control agent behavior, validate inputs and outputs, protect against prompt injection, and prevent unsafe actions using AI guardrails.
