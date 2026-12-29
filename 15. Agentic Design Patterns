@@ -1,0 +1,627 @@
+# Agentic Design Patterns
+
+## 1. What Are Agentic Design Patterns?
+
+**Agentic Design Patterns** are reusable approaches for designing AI agents and organizing how they think, make decisions, use tools, and complete tasks.
+
+They help developers solve common problems when building agentic systems.
+
+Instead of designing every agent from scratch, developers can use established patterns to create more structured, maintainable, and reliable workflows.
+
+For example, consider an AI research system.
+
+It may need to:
+
+1. Understand a research question.
+2. Create a plan.
+3. Search for information.
+4. Analyze the results.
+5. Review the findings.
+6. Generate a final report.
+
+Different agentic design patterns can organize these activities in different ways.
+
+## 2. Why Are Agentic Design Patterns Important?
+
+Without a clear design pattern, an AI agent can become difficult to manage.
+
+It may repeat tasks, use tools unnecessarily, lose track of its progress, or produce unreliable results.
+
+Design patterns help developers:
+
+- Organize agent responsibilities.
+- Build reusable workflows.
+- Manage complex tasks.
+- Improve reliability.
+- Control agent execution.
+- Handle failures and unexpected results.
+- Coordinate multiple agents.
+- Make systems easier to test and maintain.
+
+## 3. Common Agentic Design Patterns
+
+Let's understand some important patterns used in modern agentic systems.
+
+### 3.1 Prompt Chaining
+
+**Prompt Chaining** is a pattern in which a complex task is divided into smaller steps.
+
+The output of one step becomes the input of the next step.
+
+Each step can use an LLM to perform a specific operation.
+
+**Workflow:**
+
+```text
+       User Request
+             |
+             v
+       Step 1: Analyze
+             |
+             v
+       Step 2: Generate
+             |
+             v
+       Step 3: Review
+             |
+             v
+        Final Output
+```
+
+**Example: AI Report Generation**
+
+1. First prompt: Understand the research topic.
+2. Second prompt: Generate a research outline.
+3. Third prompt: Write the report.
+4. Fourth prompt: Review the report.
+
+**Advantages:**
+- Simple to implement.
+- Easy to debug.
+- Each step has a clear responsibility.
+- Useful for structured tasks.
+
+**Limitations:**
+- Errors in an earlier step can affect later steps.
+- Multiple LLM calls may increase latency and cost.
+- The workflow may be less flexible when requirements change.
+
+**Best Use Cases:**
+- Content generation.
+- Document processing.
+- Report generation.
+- Data extraction pipelines.
+
+### 3.2 Routing
+
+**Routing** is a pattern in which the system classifies an incoming request and directs it to the appropriate agent, tool, or workflow.
+
+Different requests can follow different execution paths.
+
+**Workflow:**
+
+```text
+          User Request
+                |
+                v
+         Request Router
+                |
+       +--------+--------+
+       |        |        |
+       v        v        v
+    Research  Coding  Support
+      Agent   Agent    Agent
+       |        |        |
+       +--------+--------+
+                |
+                v
+           Final Output
+```
+
+**Example: AI Assistant**
+
+- Research question → Research Agent.
+- Programming question → Coding Agent.
+- Customer complaint → Support Agent.
+
+**Advantages:**
+- Separates different responsibilities.
+- Avoids unnecessary processing.
+- Makes systems easier to organize.
+
+**Limitations:**
+- Incorrect classification can send requests to the wrong workflow.
+- Complex routing rules can become difficult to maintain.
+
+**Best Use Cases:**
+- Customer support systems.
+- Multi-agent applications.
+- AI assistants handling different task categories.
+
+### 3.3 Parallelization
+
+**Parallelization** is a pattern in which multiple independent tasks are executed at the same time.
+
+Instead of waiting for one task to finish before starting another, the system distributes work across multiple workers or agents.
+
+**Workflow:**
+
+```text
+             User Request
+                   |
+                   v
+             Orchestrator
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+       Agent 1  Agent 2  Agent 3
+          |        |        |
+          v        v        v
+       Result 1 Result 2 Result 3
+          |        |        |
+          +--------+--------+
+                   |
+                   v
+             Combine Results
+                   |
+                   v
+              Final Output
+```
+
+**Example: Research System**
+
+Suppose the user asks for research about Agentic AI.
+
+The orchestrator assigns:
+
+- Agent 1: Research agentic AI architecture.
+- Agent 2: Research agent frameworks.
+- Agent 3: Research real-world applications.
+
+The results are collected and combined into one report.
+
+**Advantages:**
+- Reduces waiting time for independent tasks.
+- Allows specialization.
+- Handles multiple research activities efficiently.
+
+**Limitations:**
+- Requires coordination.
+- Results may overlap or conflict.
+- More agents can increase API costs and resource usage.
+
+**Best Use Cases:**
+- Research systems.
+- Large document analysis.
+- Independent data processing.
+- Multi-source information gathering.
+
+### 3.4 Orchestrator-Workers
+
+**Orchestrator-Workers** is a pattern in which one central component manages a task and delegates smaller tasks to specialized workers.
+
+The orchestrator decides:
+
+- What needs to be done.
+- Which worker should perform each task.
+- How tasks should be distributed.
+- How results should be collected.
+
+**Workflow:**
+
+```text
+           User Request
+                 |
+                 v
+           Orchestrator
+                 |
+       +---------+---------+
+       |         |         |
+       v         v         v
+    Research  Analysis   Writing
+     Worker    Worker    Worker
+       |         |         |
+       +---------+---------+
+                 |
+                 v
+          Orchestrator
+                 |
+                 v
+            Final Output
+```
+
+**Example: AI Research System**
+
+The orchestrator receives a research request and divides it into smaller tasks.
+
+- Research Worker collects information.
+- Analysis Worker examines the information.
+- Writing Worker prepares the report.
+
+The orchestrator combines the results and produces the final output.
+
+**Advantages:**
+- Clear task distribution.
+- Specialized workers.
+- Centralized coordination.
+- Suitable for complex tasks.
+
+**Limitations:**
+- The orchestrator can become a bottleneck.
+- Poor task distribution can reduce efficiency.
+- Requires reliable communication between components.
+
+**Best Use Cases:**
+- Research automation.
+- Complex business workflows.
+- Multi-agent applications.
+- Content production systems.
+
+### 3.5 Evaluator-Optimizer
+
+**Evaluator-Optimizer** is a pattern in which one component generates an output and another evaluates it.
+
+If the output does not meet the required quality, feedback is sent back to improve it.
+
+This process can repeat until the output meets the evaluation criteria or reaches a defined stopping limit.
+
+**Workflow:**
+
+```text
+          User Request
+                |
+                v
+          Generator
+                |
+                v
+         Generated Output
+                |
+                v
+           Evaluator
+                |
+          +-----+-----+
+          |           |
+       Accepted    Needs Changes
+          |           |
+          v           v
+      Final Output  Feedback
+                      |
+                      v
+                  Generator
+```
+
+**Example: Code Generation**
+
+1. A coding agent generates Python code.
+2. A reviewer checks the code.
+3. The reviewer identifies errors or missing requirements.
+4. Feedback is sent to the coding agent.
+5. The coding agent generates an improved version.
+
+**Advantages:**
+- Supports iterative improvement.
+- Helps identify errors.
+- Improves output quality when evaluation is reliable.
+
+**Limitations:**
+- Evaluation can also be incorrect.
+- Repeated revisions increase cost and latency.
+- The system may get stuck in repeated improvement cycles.
+
+**Best Use Cases:**
+- Code generation.
+- Content review.
+- Report generation.
+- Structured output validation.
+
+### 3.6 ReAct (Reason + Act)
+
+**ReAct** is a pattern that combines reasoning and actions.
+
+The agent uses its available context to decide what action to take, performs that action through a tool, observes the result, and decides what to do next.
+
+The cycle continues until the task is complete or another stopping condition is reached.
+
+**Workflow:**
+
+```text
+           User Request
+                 |
+                 v
+              Reason
+                 |
+                 v
+               Act
+                 |
+                 v
+            Observation
+                 |
+                 v
+        Task Completed?
+             /     \
+           No       Yes
+           |         |
+           v         v
+        Reason    Final Answer
+```
+
+**Example: Weather Information**
+
+1. User asks for the current weather.
+2. Agent determines that it needs live weather information.
+3. Agent requests a weather tool call.
+4. The application executes the weather tool.
+5. The tool returns weather information.
+6. The agent prepares the answer.
+
+**Advantages:**
+- Supports dynamic decision-making.
+- Allows agents to use external tools.
+- Adapts actions based on observations.
+
+**Limitations:**
+- Incorrect decisions can lead to unnecessary tool calls.
+- Repeated cycles can increase cost.
+- Requires execution limits and error handling.
+
+**Best Use Cases:**
+- Web research.
+- Tool-using assistants.
+- Data retrieval.
+- Multi-step problem solving.
+
+### 3.7 Plan-and-Execute
+
+**Plan-and-Execute** is a pattern in which the agent first creates a plan and then executes the planned steps.
+
+The execution process may also update the plan when new information becomes available.
+
+**Workflow:**
+
+```text
+          User Request
+                |
+                v
+          Planning Agent
+                |
+                v
+          Create Plan
+                |
+                v
+         Execution Agent
+                |
+         +------+------+
+         |      |      |
+         v      v      v
+       Task 1 Task 2 Task 3
+         |      |      |
+         +------+------+
+                |
+                v
+         Evaluate Results
+                |
+                v
+          Final Output
+```
+
+**Example: Travel Research Assistant**
+
+A user asks for a travel plan.
+
+The agent creates a plan:
+
+1. Research the destination.
+2. Find accommodation options.
+3. Identify attractions.
+4. Estimate travel costs.
+5. Prepare an itinerary.
+
+The execution component performs the tasks and collects the results.
+
+**Advantages:**
+- Gives complex tasks a clear structure.
+- Separates planning from execution.
+- Makes progress easier to track.
+
+**Limitations:**
+- The initial plan may be incomplete.
+- Unexpected results may require replanning.
+- Poor planning can affect the entire workflow.
+
+**Best Use Cases:**
+- Research automation.
+- Project planning.
+- Multi-step analysis.
+- Complex task execution.
+
+### 3.8 Multi-Agent Collaboration
+
+**Multi-Agent Collaboration** is a pattern in which multiple specialized agents work together to achieve a common objective.
+
+Each agent has a particular responsibility, and the system coordinates their work.
+
+**Workflow:**
+
+```text
+             User Request
+                   |
+                   v
+             Coordinator
+                   |
+       +-----------+-----------+
+       |           |           |
+       v           v           v
+   Research     Developer   Reviewer
+     Agent        Agent       Agent
+       |           |           |
+       +-----------+-----------+
+                   |
+                   v
+              Final Result
+```
+
+**Example: Software Development System**
+
+- Research Agent analyzes requirements.
+- Developer Agent generates code.
+- Reviewer Agent checks the implementation.
+- Coordinator manages the overall workflow.
+
+**Advantages:**
+- Supports task specialization.
+- Divides complex work.
+- Allows different agents to contribute different capabilities.
+
+**Limitations:**
+- Communication can become complicated.
+- Agents may produce conflicting results.
+- Coordination increases system complexity.
+
+**Best Use Cases:**
+- Software development.
+- Research automation.
+- Business process automation.
+- Complex analysis systems.
+
+## 4. Comparison of Agentic Design Patterns
+
+| Pattern | Main Idea | Suitable For |
+|---|---|---|
+| Prompt Chaining | Execute connected steps | Content generation |
+| Routing | Direct requests to the right workflow | AI assistants |
+| Parallelization | Execute independent tasks together | Research |
+| Orchestrator-Workers | Delegate tasks to specialized workers | Complex automation |
+| Evaluator-Optimizer | Generate and improve outputs | Code and content review |
+| ReAct | Reason, act, and observe | Tool-using agents |
+| Plan-and-Execute | Plan tasks before execution | Multi-step tasks |
+| Multi-Agent Collaboration | Multiple agents work together | Complex systems |
+
+## 5. Combining Multiple Design Patterns
+
+In real-world applications, developers often combine several design patterns rather than using only one.
+
+For example, an AI research system may use:
+
+1. **Routing:** Identify the type of research request.
+2. **Plan-and-Execute:** Create a research plan.
+3. **Orchestrator-Workers:** Assign tasks to specialized agents.
+4. **Parallelization:** Research independent topics simultaneously.
+5. **ReAct:** Allow agents to use search tools and observe results.
+6. **Evaluator-Optimizer:** Review and improve the final report.
+7. **Human-in-the-Loop:** Request human approval before publishing.
+
+### Combined Workflow
+
+```text
+              User Request
+                    |
+                    v
+                  Router
+                    |
+                    v
+              Create Plan
+                    |
+                    v
+               Orchestrator
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       Research  Analysis   Sources
+        Agent     Agent     Agent
+          |         |         |
+          +---------+---------+
+                    |
+                    v
+             Combine Results
+                    |
+                    v
+              Evaluate Report
+                    |
+              +-----+-----+
+              |           |
+           Accepted    Improve
+              |           |
+              v           |
+         Human Review <---+
+              |
+              v
+          Final Report
+```
+
+This architecture combines multiple patterns to make the workflow more organized and controllable.
+
+## 6. Frameworks That Support Agentic Design Patterns
+
+Several frameworks help developers implement these patterns.
+
+| Framework | Purpose |
+|---|---|
+| LangGraph | Stateful workflows, routing, loops, and multi-agent coordination |
+| LangChain | LLM applications, tool integration, and agent components |
+| CrewAI | Role-based multi-agent collaboration |
+| AutoGen | Multi-agent communication and collaboration |
+| LlamaIndex | Data-connected LLM applications and agent workflows |
+
+The exact patterns and implementation capabilities depend on the framework version and configuration.
+
+## 7. How to Choose the Right Design Pattern
+
+The right pattern depends on the task requirements.
+
+| Requirement | Recommended Pattern |
+|---|---|
+| Task has fixed dependent steps | Prompt Chaining |
+| Different requests need different handling | Routing |
+| Tasks are independent | Parallelization |
+| Complex tasks need delegation | Orchestrator-Workers |
+| Output needs repeated review | Evaluator-Optimizer |
+| Agent needs to interact with tools | ReAct |
+| Task needs a structured plan | Plan-and-Execute |
+| Multiple specialized agents are needed | Multi-Agent Collaboration |
+
+Before choosing a pattern, consider:
+
+- Task complexity.
+- Number of required steps.
+- Whether tasks depend on one another.
+- Whether external tools are required.
+- Execution time and API cost.
+- Error handling requirements.
+- Human approval requirements.
+
+## 8. Best Practices
+
+- Start with the simplest pattern that solves the problem.
+- Give each agent or component a clear responsibility.
+- Avoid unnecessary agent-to-agent communication.
+- Define clear input and output formats.
+- Add limits to repeated execution loops.
+- Validate tool results and generated outputs.
+- Handle errors and unexpected responses.
+- Track execution state.
+- Add human approval for sensitive operations.
+- Test individual components before combining them.
+
+## 9. Key Takeaways
+
+- Agentic design patterns are reusable approaches for building AI agent systems.
+- Different patterns solve different workflow problems.
+- Prompt Chaining connects multiple steps.
+- Routing directs requests to appropriate workflows.
+- Parallelization executes independent tasks together.
+- Orchestrator-Workers delegates tasks to specialized workers.
+- Evaluator-Optimizer improves outputs through feedback.
+- ReAct combines reasoning, actions, and observations.
+- Plan-and-Execute separates planning from execution.
+- Multi-Agent Collaboration allows specialized agents to work together.
+- Real-world systems often combine multiple patterns.
+
+## What's Next?
+
+We have now covered the fundamentals, core components, workflows, and design patterns of Agentic AI.
+
+Next, we will move into **LangGraph**, a framework for building stateful and controllable agent workflows.
+
+**Next Topic:** [16. Introduction to LangGraph](16-introduction-to-langgraph.md)
