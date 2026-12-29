@@ -1,0 +1,485 @@
+# 25. Agent Evaluation and Testing
+
+## 1. Introduction
+
+Building an AI agent is not enough. We also need to check whether the agent performs tasks correctly, uses tools properly, follows instructions, and produces reliable results.
+
+This process is called **Agent Evaluation and Testing**.
+
+Agent evaluation helps us measure the quality and performance of an AI agent. Testing helps us identify errors, unexpected behavior, and weaknesses before deploying the agent.
+
+For example, imagine a research agent that searches the internet and generates reports.
+
+We need to check:
+
+- Does it understand the user's request?
+- Does it select the correct tools?
+- Does it retrieve relevant information?
+- Does it produce accurate results?
+- Does it complete the task successfully?
+- Does it handle failures properly?
+
+These checks help us build more reliable AI agent systems.
+
+## 2. Why Agent Evaluation Matters
+
+AI agents can make mistakes because they depend on LLMs, external tools, data sources, and multi-step workflows.
+
+Without proper evaluation, an agent might:
+
+- Generate incorrect information.
+- Select the wrong tool.
+- Fail to complete a task.
+- Get stuck in an infinite loop.
+- Produce incomplete responses.
+- Use unnecessary API calls.
+- Expose sensitive information.
+
+Agent evaluation helps developers:
+
+1. Measure task completion.
+2. Identify incorrect decisions.
+3. Improve tool selection and usage.
+4. Reduce hallucinations.
+5. Measure response quality.
+6. Detect performance problems.
+7. Improve reliability before production.
+
+## 3. Agent Testing vs Agent Evaluation
+
+These terms are related, but they have different purposes.
+
+| Agent Testing | Agent Evaluation |
+|---|---|
+| Checks whether components work correctly. | Measures the overall quality of agent performance. |
+| Focuses on errors and expected behavior. | Focuses on performance and quality metrics. |
+| Often uses predefined test cases. | Uses test cases, datasets, metrics, and human judgment. |
+| Helps detect bugs. | Helps measure improvement. |
+
+**Example:**
+
+- Testing: Does the calculator tool return the correct result for `10 + 20`?
+- Evaluation: Does the agent correctly understand mathematical requests and choose the calculator tool when needed?
+
+Both are important for reliable agent engineering.
+
+## 4. Types of Agent Testing
+
+### 4.1 Unit Testing
+
+Unit testing checks individual components independently.
+
+For an AI agent, components may include:
+
+- Tool functions
+- Data processing functions
+- Input validation
+- Output formatting
+- Custom Python functions
+
+Example:
+
+```python
+def add_numbers(a, b):
+    return a + b
+
+
+def test_add_numbers():
+    assert add_numbers(10, 20) == 30
+    assert add_numbers(5, 5) == 10
+```
+
+Here, we test the calculator function without running the complete AI agent.
+
+### 4.2 Integration Testing
+
+Integration testing checks whether different components work correctly together.
+
+For example:
+
+```text
+User Request
+     |
+     v
+AI Agent
+     |
+     v
+Tool Selection
+     |
+     v
+Calculator Tool
+     |
+     v
+Tool Result
+     |
+     v
+Final Response
+```
+
+We check whether:
+
+- The agent can request a tool call.
+- The application executes the correct tool.
+- The tool returns the expected result.
+- The agent receives and processes the result.
+
+### 4.3 End-to-End Testing
+
+End-to-end testing checks the complete agent workflow from beginning to end.
+
+Example:
+
+```text
+User Request
+     |
+     v
+Research Agent
+     |
+     v
+Search Tool
+     |
+     v
+Information Collection
+     |
+     v
+Report Generation
+     |
+     v
+Final Report
+```
+
+We verify whether the complete system successfully handles the user's request.
+
+### 4.4 Regression Testing
+
+Regression testing checks whether existing functionality still works after code or prompt changes.
+
+For example:
+
+Suppose we improve an agent's system prompt to make its responses more accurate.
+
+We should rerun previous test cases to check whether the changes have introduced new problems.
+
+Regression testing is especially important when updating:
+
+- System prompts
+- LLM models
+- Tools
+- Agent workflows
+- Retrieval systems
+- Application code
+
+## 5. Important Agent Evaluation Metrics
+
+Agent performance cannot be measured using only one metric.
+
+Different tasks require different evaluation criteria.
+
+### 5.1 Task Success Rate
+
+Measures how often an agent successfully completes assigned tasks.
+
+Formula:
+
+```text
+Task Success Rate =
+(Successful Tasks / Total Tasks) * 100
+```
+
+Example:
+
+If an agent successfully completes 85 out of 100 tasks:
+
+```text
+Task Success Rate = (85 / 100) * 100
+
+                  = 85%
+```
+
+### 5.2 Tool Selection Accuracy
+
+Measures whether the agent selects the correct tool for a given task.
+
+Example:
+
+- User asks for current weather.
+- Agent selects the weather tool.
+- The selection is correct.
+
+Selecting an unrelated calculator tool would be incorrect.
+
+### 5.3 Tool Execution Success Rate
+
+Measures how often requested tool operations execute successfully.
+
+It helps identify problems such as:
+
+- Invalid arguments
+- API failures
+- Permission errors
+- Network problems
+- Tool execution exceptions
+
+### 5.4 Response Accuracy
+
+Measures whether the agent's final answer is factually correct and relevant to the task.
+
+For example, a research agent should produce answers supported by reliable retrieved information.
+
+### 5.5 Latency
+
+Latency measures how long the agent takes to complete a task or respond.
+
+Example:
+
+```text
+Total execution time: 4.5 seconds
+```
+
+Latency matters because agents may perform several LLM calls and tool operations.
+
+### 5.6 Token Usage and Cost
+
+Agent workflows can make multiple LLM calls.
+
+We should monitor:
+
+- Input tokens
+- Output tokens
+- Total tokens
+- API cost
+- Number of model calls
+
+This helps control the cost of running agent systems.
+
+## 6. LLM-as-a-Judge
+
+LLM-as-a-Judge is an evaluation approach in which one language model evaluates the output of another model or AI agent.
+
+For example:
+
+A research agent generates a report. A separate evaluator model checks the report against predefined criteria.
+
+```text
+User Request
+     |
+     v
+Research Agent
+     |
+     v
+Generated Report
+     |
+     v
+Evaluator LLM
+     |
+     v
+Evaluation Result
+     |
+     v
+Quality Score and Feedback
+```
+
+The evaluator may check:
+
+- Accuracy
+- Relevance
+- Completeness
+- Instruction following
+- Clarity
+
+Example evaluation prompt:
+
+```text
+You are an AI response evaluator.
+
+Evaluate the following response based on:
+
+1. Accuracy
+2. Relevance
+3. Completeness
+4. Instruction following
+
+Give each category a score from 1 to 5.
+
+Provide a short explanation for each score.
+```
+
+**Important:** An evaluator LLM can also make mistakes or show bias. Its scores should not be treated as guaranteed truth. For important evaluations, combine automated evaluation with human review and objective checks.
+
+## 7. Human Evaluation
+
+Human evaluation means real people review the agent's behavior and outputs.
+
+Human reviewers can check:
+
+- Whether the answer is useful.
+- Whether the information is accurate.
+- Whether the agent followed instructions.
+- Whether the response is understandable.
+- Whether the agent behaved safely.
+
+Human evaluation is particularly useful when quality cannot be measured using simple automated metrics.
+
+For example, a human reviewer can compare two generated research reports and identify which one better answers the original question.
+
+## 8. Building an Agent Evaluation Dataset
+
+An evaluation dataset contains predefined tasks and expected results used to measure agent performance.
+
+Example:
+
+| Test ID | User Request | Expected Behavior |
+|---|---|---|
+| 001 | Calculate 10 + 20 | Use calculator tool and return 30 |
+| 002 | Find recent AI research | Use research/search tool |
+| 003 | Summarize supplied text | Generate a relevant summary |
+| 004 | Invalid calculator input | Handle the error safely |
+| 005 | Request unavailable information | Explain the limitation |
+
+A good evaluation dataset should include:
+
+- Normal user requests
+- Complex multi-step tasks
+- Invalid inputs
+- Edge cases
+- Tool failures
+- Ambiguous requests
+- Safety-related test cases
+
+The dataset should be updated as the agent's capabilities and requirements change.
+
+## 9. Practical Example: Testing an AI Agent
+
+Let's create a simple Python example using `pytest`.
+
+First, install pytest:
+
+```bash
+pip install pytest
+```
+
+Create a file named `calculator.py`:
+
+```python
+def add(a, b):
+    return a + b
+
+
+def subtract(a, b):
+    return a - b
+
+
+def multiply(a, b):
+    return a * b
+```
+
+Now create `test_calculator.py`:
+
+```python
+from calculator import add, subtract, multiply
+
+
+def test_add():
+    assert add(10, 20) == 30
+
+
+def test_subtract():
+    assert subtract(20, 10) == 10
+
+
+def test_multiply():
+    assert multiply(5, 4) == 20
+```
+
+Run the tests:
+
+```bash
+pytest -v
+```
+
+Expected result:
+
+```text
+test_calculator.py::test_add PASSED
+test_calculator.py::test_subtract PASSED
+test_calculator.py::test_multiply PASSED
+
+3 passed
+```
+
+This example tests individual tools that could be used by an AI agent. It is not a complete LLM agent evaluation.
+
+In a real agent project, we would also test tool selection, workflow execution, final responses, failure handling, and task completion.
+
+## 10. Tools and Frameworks for Agent Evaluation
+
+Several tools can help developers test and evaluate AI agent systems.
+
+| Tool | Purpose |
+|---|---|
+| Pytest | Python unit and integration testing |
+| LangSmith | Tracing, debugging, and evaluation of LLM applications |
+| DeepEval | LLM evaluation and testing |
+| Ragas | Evaluation of RAG systems |
+| OpenTelemetry | Observability and distributed tracing |
+| LangGraph | Building and testing stateful agent workflows |
+
+The right tool depends on the architecture and requirements of the project.
+
+## 11. Best Practices for Agent Evaluation
+
+1. Define clear success criteria before testing.
+2. Create a consistent evaluation dataset.
+3. Test individual tools independently.
+4. Test complete agent workflows.
+5. Include normal inputs and edge cases.
+6. Measure task success, accuracy, latency, and cost.
+7. Run regression tests after important changes.
+8. Combine automated evaluation with human review.
+9. Record evaluation results for comparison.
+10. Never assume an agent is reliable just because one demonstration works.
+
+## 12. Challenges in Agent Evaluation
+
+Agent evaluation is not always straightforward.
+
+Some common challenges include:
+
+- **Non-deterministic outputs:** The same request may produce different responses.
+- **Complex workflows:** Multiple steps make it difficult to identify the source of failure.
+- **Subjective quality:** Some answers cannot be evaluated using exact-match comparisons.
+- **External dependencies:** APIs and tools may fail independently of the agent.
+- **Evaluation cost:** Running large evaluation datasets can consume significant tokens and API credits.
+- **Changing models:** Model updates may affect previously reliable behavior.
+
+A good evaluation strategy should account for these challenges.
+
+## 13. Summary
+
+Agent Evaluation and Testing are essential parts of Agentic AI Engineering.
+
+Testing checks whether individual components and complete workflows function correctly. Evaluation measures how effectively an agent completes tasks and how reliable its outputs are.
+
+Important concepts covered:
+
+- Unit testing
+- Integration testing
+- End-to-end testing
+- Regression testing
+- Agent evaluation metrics
+- LLM-as-a-Judge
+- Human evaluation
+- Evaluation datasets
+- Pytest
+
+**Remember:** A working AI agent is not necessarily a reliable AI agent. Proper testing and evaluation help turn experimental agent systems into dependable applications.
+
+---
+
+## What's Next?
+
+**26. Agent Observability and Tracing**
+
+In the next chapter, we will learn how to monitor agent execution, track tool calls, inspect workflow steps, and debug failures using observability and tracing.
+
+[Next: 26. Agent Observability and Tracing](26-agent-observability-and-tracing.md)
