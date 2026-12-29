@@ -1,0 +1,595 @@
+# Planning and Reasoning in Agentic AI
+
+## 1. What Are Planning and Reasoning?
+
+**Planning and Reasoning** are important capabilities that help an AI agent understand a goal, decide what needs to be done, and determine how to complete a task.
+
+They work together, but they have different purposes.
+
+- **Reasoning:** Helps an agent analyze information, understand problems, and make decisions.
+- **Planning:** Helps an agent organize actions into steps to achieve a goal.
+
+For example, imagine a user asks:
+
+```text
+Research the top three machine learning frameworks
+and prepare a comparison report.
+```
+
+An AI agent needs to:
+
+1. Understand the research objective.
+2. Identify the frameworks to investigate.
+3. Search for relevant information.
+4. Compare their features.
+5. Organize the findings.
+6. Prepare the final report.
+
+Reasoning helps the agent decide what information is needed, while planning organizes the work into manageable steps.
+
+## 2. Why Do AI Agents Need Planning and Reasoning?
+
+A simple LLM can answer many questions directly. However, complex tasks often require multiple actions and decisions.
+
+Planning and reasoning help agents:
+
+- Break complex tasks into smaller steps.
+- Understand dependencies between actions.
+- Select appropriate tools.
+- Decide what to do next.
+- Handle unexpected results.
+- Adjust plans when something goes wrong.
+- Work toward a defined objective.
+
+Without planning, an agent may perform actions in an incorrect order.
+
+Without reasoning, it may make poor decisions while executing its plan.
+
+## 3. How Planning and Reasoning Work Together
+
+Planning and reasoning are closely connected.
+
+A simplified process looks like this:
+
+```text
+          User Goal
+              |
+              v
+       Understand Goal
+              |
+              v
+           Reasoning
+              |
+              v
+        Create a Plan
+              |
+              v
+       Execute Actions
+              |
+              v
+        Observe Results
+              |
+              v
+      Evaluate Progress
+              |
+         +----+----+
+         |         |
+      Continue   Replan
+         |         |
+         v         v
+      Next Step  New Plan
+         |         |
+         +----+----+
+              |
+              v
+        Complete Goal
+```
+
+The agent may repeat reasoning and planning as new information becomes available.
+
+This allows it to adjust its approach instead of following a fixed sequence blindly.
+
+## 4. Understanding Reasoning in AI Agents
+
+**Reasoning** is the process of analyzing information and using it to make decisions.
+
+In LLM-based agents, the language model can help evaluate the current situation and determine an appropriate next action.
+
+### Example
+
+User request:
+
+```text
+Find the latest information about RAG
+and summarize its major applications.
+```
+
+The agent needs to reason about:
+
+- Does this task require current information?
+- Which search tool is appropriate?
+- What information should be collected?
+- Are the retrieved sources relevant?
+- Is there enough evidence to prepare a summary?
+
+Based on these decisions, the agent can request suitable tools and process their results.
+
+### Common Types of Reasoning
+
+#### 4.1 Deductive Reasoning
+
+Deductive reasoning applies general rules or known facts to reach a specific conclusion.
+
+Example:
+
+```text
+Rule: All Python files use the .py extension.
+
+Fact: calculator.py is a Python file.
+
+Conclusion: calculator.py has the .py extension.
+```
+
+#### 4.2 Inductive Reasoning
+
+Inductive reasoning uses observations or examples to identify a general pattern.
+
+Example:
+
+```text
+Observation 1: Model A performs well on Dataset 1.
+
+Observation 2: Model A performs well on Dataset 2.
+
+Observation 3: Model A performs well on Dataset 3.
+
+Possible conclusion:
+Model A may perform well on similar datasets.
+```
+
+Inductive conclusions are not guaranteed to be true in every situation.
+
+#### 4.3 Abductive Reasoning
+
+Abductive reasoning identifies a possible explanation for an observation.
+
+Example:
+
+```text
+Observation:
+An AI agent repeatedly fails to retrieve documents.
+
+Possible explanation:
+The vector database connection may be unavailable.
+```
+
+This is a hypothesis, not a confirmed fact. The agent needs additional evidence to verify it.
+
+### Reasoning Types Comparison
+
+| Type | Purpose | Example |
+|---|---|---|
+| Deductive | Apply known rules | Derive a conclusion from facts |
+| Inductive | Identify patterns | Learn a pattern from examples |
+| Abductive | Find a possible explanation | Diagnose a possible cause of failure |
+
+## 5. Understanding Planning in AI Agents
+
+**Planning** is the process of organizing actions into a sequence that helps an agent achieve a specific goal.
+
+Instead of trying to complete a complex task in one step, an agent can divide it into smaller tasks.
+
+### Example: Research Agent
+
+User request:
+
+```text
+Prepare a report comparing Python and Java.
+```
+
+The agent may create this plan:
+
+```text
+Step 1: Understand the comparison requirements.
+
+Step 2: Research Python.
+
+Step 3: Research Java.
+
+Step 4: Compare syntax and features.
+
+Step 5: Compare performance and use cases.
+
+Step 6: Organize the findings.
+
+Step 7: Generate the final report.
+```
+
+Each step contributes to the final objective.
+
+### Benefits of Planning
+
+- Makes complex tasks manageable.
+- Organizes actions in a logical order.
+- Helps identify required tools.
+- Reduces unnecessary actions.
+- Makes progress easier to track.
+- Supports task recovery and replanning.
+
+## 6. Types of Planning in AI Agents
+
+Different planning approaches can be used depending on the complexity of a task.
+
+### 6.1 Sequential Planning
+
+Actions are performed one after another in a predefined order.
+
+Example:
+
+```text
+Understand Request
+       |
+       v
+Search Information
+       |
+       v
+Analyze Results
+       |
+       v
+Prepare Report
+```
+
+**Best suited for:** Tasks with clear steps and dependencies.
+
+### 6.2 Hierarchical Planning
+
+A large task is divided into smaller tasks, which may be divided further into subtasks.
+
+Example:
+
+```text
+             Build an AI Application
+                       |
+              +--------+--------+
+              |        |        |
+              v        v        v
+           Backend  Frontend  Testing
+              |        |        |
+           +--+--+     |      +-+--+
+           |     |     |      |    |
+           v     v     v      v    v
+          API  Database UI  Unit  Integration
+                            Tests Tests
+```
+
+**Best suited for:** Complex tasks with multiple stages and subtasks.
+
+### 6.3 Dynamic Planning
+
+The agent changes its plan based on new information or unexpected results.
+
+Example:
+
+```text
+Initial Plan
+     |
+     v
+Search for Information
+     |
+     v
+Search Failed?
+     |
+     +------ Yes ------+
+     |                 |
+     No                v
+     |          Try Another Source
+     v                 |
+Analyze Results        |
+     |                 |
+     +--------+--------+
+              |
+              v
+         Final Report
+```
+
+**Best suited for:** Tasks involving uncertain environments or external tools.
+
+### 6.4 Goal-Based Planning
+
+The agent focuses on achieving a specific final objective.
+
+Example:
+
+```text
+Goal: Analyze a CSV Dataset
+
+Actions:
+1. Load the dataset.
+2. Inspect its structure.
+3. Handle missing values.
+4. Perform exploratory data analysis.
+5. Generate insights.
+
+Final Goal:
+Produce a data analysis report.
+```
+
+**Best suited for:** Tasks where the desired outcome is clearly defined.
+
+## 7. Planning vs Reasoning
+
+Although they work together, planning and reasoning are not the same.
+
+| Planning | Reasoning |
+|---|---|
+| Organizes actions | Analyzes information |
+| Focuses on how to achieve a goal | Focuses on understanding and decisions |
+| Creates task sequences | Evaluates possible choices |
+| Defines what should happen next | Helps decide why and what should happen next |
+| Example: Create a research workflow | Example: Decide which sources are relevant |
+
+An effective AI agent needs both capabilities to handle complex tasks reliably.
+
+## 8. Planning and Reasoning with Tools
+
+AI agents can use tools to gather information, perform calculations, and execute actions.
+
+Planning determines which tools may be needed, while reasoning helps evaluate the results and decide what to do next.
+
+### Example: Data Analysis Agent
+
+User request:
+
+```text
+Analyze this CSV file and identify the main trends.
+```
+
+The agent may follow this workflow:
+
+```text
+         User Request
+               |
+               v
+          Create Plan
+               |
+               v
+        Read CSV Tool
+               |
+               v
+        Inspect Dataset
+               |
+               v
+         Reasoning
+               |
+        +------+------+
+        |             |
+        v             v
+   Missing Data   Data Trends
+        |             |
+        v             v
+   Cleaning Tool  Analysis Tool
+        |             |
+        +------+------+
+               |
+               v
+        Evaluate Results
+               |
+               v
+        Generate Report
+```
+
+The agent uses the available tools to perform operations and reasons over their results.
+
+## 9. Replanning and Error Recovery
+
+An initial plan may not always work.
+
+External APIs can fail, information can be missing, and tool results can be unexpected.
+
+A capable agent workflow should evaluate these situations and decide whether to retry, change its approach, or stop.
+
+### Example
+
+Initial task:
+
+```text
+Find information about three AI frameworks.
+```
+
+Initial plan:
+
+```text
+1. Search for Framework A.
+2. Search for Framework B.
+3. Search for Framework C.
+4. Compare the results.
+```
+
+Suppose the search for Framework B fails.
+
+The agent may:
+
+1. Check whether the failure is temporary.
+2. Retry the request if appropriate.
+3. Try an alternative source.
+4. Continue only when enough reliable information is available.
+5. Explain any remaining gaps in the final report.
+
+### Replanning Workflow
+
+```text
+          Initial Plan
+                |
+                v
+         Execute Action
+                |
+                v
+         Observe Result
+                |
+                v
+          Action Failed?
+             /     \
+           No       Yes
+           |         |
+           v         v
+      Continue    Evaluate Error
+                      |
+                      v
+                 Replan or Retry
+                      |
+                      v
+                 Execute Again
+```
+
+Replanning should have limits. Repeatedly retrying the same failed action can waste time and resources.
+
+## 10. Reasoning Patterns Used in AI Agents
+
+Several reasoning patterns are used when designing LLM-based agents.
+
+### 10.1 Chain-of-Thought
+
+Chain-of-Thought is a prompting approach that encourages a model to work through intermediate reasoning steps before producing an answer.
+
+It is associated with breaking complex problems into smaller reasoning steps.
+
+However, generated reasoning text is not guaranteed to be correct or a faithful representation of the model's internal computation.
+
+### 10.2 ReAct (Reasoning and Acting)
+
+ReAct is a framework that combines reasoning with actions.
+
+An agent alternates between deciding what to do, requesting an action, and observing its result.
+
+Example:
+
+```text
+Thought: I need current information about LangGraph.
+
+Action: Search the web.
+
+Observation: Retrieved documentation and articles.
+
+Thought: I have enough information to summarize
+the main concepts.
+
+Action: Prepare the summary.
+
+Final Answer: ...
+```
+
+This is a simplified educational illustration, not a requirement to expose private internal reasoning.
+
+### 10.3 Plan-and-Execute
+
+In this approach, an agent first creates a plan and then executes the planned steps.
+
+Example:
+
+```text
+User Request
+     |
+     v
+Planning Agent
+     |
+     v
+Create Task Plan
+     |
+     v
+Execution Agent
+     |
+     v
+Complete Tasks
+     |
+     v
+Final Result
+```
+
+The execution process may include evaluation and replanning when necessary.
+
+### Comparison
+
+| Pattern | Main Idea |
+|---|---|
+| Chain-of-Thought | Break complex reasoning into intermediate steps |
+| ReAct | Combine reasoning, actions, and observations |
+| Plan-and-Execute | Create a plan before carrying out tasks |
+
+## 11. Planning and Reasoning in Multi-Agent Systems
+
+In multi-agent systems, planning and reasoning can be distributed across different agents.
+
+For example, a research system may contain:
+
+- **Orchestrator Agent:** Understands the main objective and coordinates tasks.
+- **Research Agent:** Searches for relevant information.
+- **Builder Agent:** Organizes the collected information into a report.
+- **Reviewer Agent:** Checks the report for quality and correctness.
+
+### Multi-Agent Workflow
+
+```text
+             User Goal
+                 |
+                 v
+          Orchestrator
+                 |
+          +------+------+
+          |      |      |
+          v      v      v
+       Research Builder Reviewer
+        Agent   Agent   Agent
+          |      |      |
+          +------+------+
+                 |
+                 v
+          Final Result
+```
+
+The orchestrator can create and assign tasks, while specialized agents perform their responsibilities.
+
+The exact workflow depends on the system architecture.
+
+## 12. Challenges and Limitations
+
+Planning and reasoning improve agent capabilities, but they are not perfect.
+
+| Challenge | Explanation |
+|---|---|
+| Incorrect Reasoning | The model may reach an incorrect conclusion. |
+| Poor Planning | The agent may create an ineffective task sequence. |
+| Hallucinations | The model may generate unsupported information. |
+| Unexpected Results | Tool outputs may require a different approach. |
+| Infinite Loops | The agent may repeat actions without making progress. |
+| High Latency | Multiple reasoning and tool cycles can take time. |
+| Increased Cost | Repeated LLM calls can increase API usage costs. |
+| Complex Dependencies | Some tasks require careful coordination between steps. |
+
+### Best Practices
+
+- Define clear task objectives.
+- Break complex tasks into manageable steps.
+- Track execution progress.
+- Validate important results.
+- Set limits on retries and execution steps.
+- Use appropriate tools for specific operations.
+- Replan when new information requires it.
+- Add human approval for sensitive actions.
+
+## 13. Key Takeaways
+
+- Reasoning helps an agent analyze information and make decisions.
+- Planning helps organize actions to achieve a goal.
+- Both capabilities work together in complex agent workflows.
+- Planning can be sequential, hierarchical, dynamic, or goal-based.
+- Agents can use tools to gather information and execute actions.
+- Replanning helps agents respond to unexpected results.
+- ReAct and Plan-and-Execute are common agent design patterns.
+- Multi-agent systems can distribute planning and execution across specialized agents.
+- Planning and reasoning require validation, limits, and monitoring to improve reliability.
+
+## What's Next?
+
+Now that we understand how agents reason and plan tasks, let's explore how multiple steps and components are organized into complete agent workflows.
+
+**Next Topic:** [12. Agentic Workflows](12-agentic-workflows.md)
