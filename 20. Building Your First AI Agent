@@ -1,0 +1,544 @@
+# 20. Building Your First AI Agent
+
+In the previous chapters, we learned about AI agents, LLMs, tool calling, memory, agentic workflows, and LangGraph.
+
+Now, it is time to combine these concepts and build our first AI agent.
+
+In this chapter, we will create a simple AI agent using:
+
+- Python
+- LangGraph
+- Groq API
+- LangChain
+- Tool Calling
+
+Our agent will be able to understand user requests, decide when to use a tool, execute the tool, and generate a final response.
+
+---
+
+## 1. What Are We Building?
+
+We will build a simple **AI Assistant Agent** that can answer general questions and perform calculations using a calculator tool.
+
+For example:
+
+**User:**
+```text
+What is 25 multiplied by 12?
+```
+
+**Agent:**
+```text
+25 multiplied by 12 is 300.
+```
+
+The agent will decide whether it needs the calculator tool or can answer directly.
+
+Our agent will have two main capabilities:
+
+1. Answer general questions using an LLM.
+2. Use a calculator tool when a mathematical calculation is required.
+
+## 2. Technologies We Will Use
+
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| LangGraph | Build the agent workflow |
+| LangChain | Connect the LLM and tools |
+| Groq API | Access an LLM |
+| dotenv | Load environment variables |
+
+We will use Groq's LLM API to power the agent.
+
+## 3. Understanding the Agent Architecture
+
+Before writing code, let's understand how the system works.
+
+```text
+             User Input
+                 |
+                 v
+           AI Agent (LLM)
+                 |
+                 v
+        Does it need a tool?
+             /       \
+           Yes        No
+            |          |
+            v          v
+       Calculator    Final Answer
+            |
+            v
+       Tool Result
+            |
+            v
+        AI Agent
+            |
+            v
+       Final Answer
+```
+
+This workflow contains three important parts:
+
+- **LLM:** Understands the request and decides what to do.
+- **Tool:** Performs an external operation, such as a calculation.
+- **LangGraph:** Controls the workflow and connects the different steps.
+
+The LLM does not directly execute the calculator. It requests a tool call, and the application executes it.
+
+## 4. Project Setup
+
+Create a project directory:
+
+```text
+first-ai-agent/
+│
+├── main.py
+├── .env
+└── requirements.txt
+```
+
+Open the project in VS Code.
+
+### Step 1: Install Required Libraries
+
+Create a file named `requirements.txt`.
+
+```text
+langgraph
+langchain
+langchain-groq
+python-dotenv
+```
+
+Install the dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Step 2: Configure the Groq API Key
+
+Create a `.env` file:
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+```
+
+Replace the placeholder with your actual API key.
+
+Never upload your `.env` file or expose your API key publicly.
+
+Add this to `.gitignore`:
+
+```text
+.env
+__pycache__/
+```
+
+## 5. Import Required Libraries
+
+Open `main.py` and add:
+
+```python
+import os
+import operator
+
+from typing import Annotated, TypedDict
+
+from dotenv import load_dotenv
+
+from langchain_groq import ChatGroq
+from langchain_core.tools import tool
+from langchain_core.messages import (
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+)
+
+from langgraph.graph import StateGraph, START, END
+from langgraph.prebuilt import ToolNode, tools_condition
+```
+
+These imports provide everything needed to create our first tool-using agent.
+
+## 6. Load the Environment Variables
+
+Add the following code:
+
+```python
+load_dotenv()
+
+api_key = os.getenv("GROQ_API_KEY")
+
+if not api_key:
+    raise ValueError("GROQ_API_KEY is missing!")
+```
+
+This loads the API key from the `.env` file.
+
+We use environment variables instead of writing API keys directly in Python code.
+
+## 7. Initialize the LLM
+
+Now, initialize the Groq model.
+
+```python
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0,
+    api_key=api_key
+)
+```
+
+Here:
+
+- `model`: Selects the model.
+- `temperature`: Controls response randomness.
+- `api_key`: Authenticates the API request.
+
+The availability of model names can change, so use a model currently supported by your Groq account if this one is unavailable.
+
+## 8. Create a Calculator Tool
+
+Our agent needs a tool to perform calculations.
+
+We will create a calculator function using Python.
+
+```python
+@tool
+def calculator(expression: str) -> str:
+    """Evaluate a basic mathematical expression."""
+
+    allowed = set("0123456789+-*/(). ")
+
+    if not expression or not set(expression) <= allowed:
+        return "Invalid mathematical expression."
+
+    try:
+        result = eval(expression, {"__builtins__": {}}, {})
+        return str(result)
+
+    except Exception:
+        return "Unable to calculate the expression."
+```
+
+The `@tool` decorator makes the Python function available as a LangChain tool.
+
+**Important:** This restricted example is for basic arithmetic demonstrations. Do not treat `eval` as a safe general-purpose expression evaluator. Production systems should use a dedicated arithmetic parser or calculator implementation.
+
+## 9. Bind the Tool to the LLM
+
+Now connect the calculator tool to the LLM.
+
+```python
+tools = [calculator]
+
+llm_with_tools = llm.bind_tools(tools)
+```
+
+What happens here?
+
+- We register the calculator tool.
+- The LLM receives information about the available tool.
+- The LLM can request the calculator when needed.
+- The application will execute the requested tool through LangGraph.
+
+Binding a tool does not execute it automatically.
+
+## 10. Define the Agent State
+
+LangGraph uses state to store information throughout the workflow.
+
+Create an agent state:
+
+```python
+class AgentState(TypedDict):
+    messages: Annotated[
+        list[BaseMessage],
+        operator.add
+    ]
+```
+
+The `messages` field stores the conversation messages.
+
+The `operator.add` reducer allows new messages to be appended to the existing message list.
+
+## 11. Create the Agent Node
+
+The agent node sends the conversation to the LLM.
+
+```python
+def agent_node(state: AgentState):
+
+    response = llm_with_tools.invoke(
+        [
+            SystemMessage(
+                content="You are a helpful AI assistant. "
+                        "Use the calculator tool when mathematical "
+                        "calculations are required."
+            )
+        ] + state["messages"]
+    )
+
+    return {
+        "messages": [response]
+    }
+```
+
+What happens here?
+
+1. The agent receives the current messages.
+2. The LLM processes the user's request.
+3. The LLM decides whether to respond directly or request a tool.
+4. The response is added to the graph state.
+
+## 12. Build the LangGraph Workflow
+
+Now we connect the agent and calculator tool.
+
+```python
+builder = StateGraph(AgentState)
+
+# Add nodes
+builder.add_node("agent", agent_node)
+
+builder.add_node(
+    "tools",
+    ToolNode(tools)
+)
+
+# Define workflow
+builder.add_edge(START, "agent")
+
+builder.add_conditional_edges(
+    "agent",
+    tools_condition
+)
+
+builder.add_edge("tools", "agent")
+
+# Compile the graph
+app = builder.compile()
+```
+
+Let's understand the important parts.
+
+**StateGraph**
+
+Creates the graph workflow.
+
+**add_node()**
+
+Adds a processing step to the workflow.
+
+**tools_condition**
+
+Checks whether the latest AI message contains a tool call.
+
+- If a tool call exists, the workflow routes to the tools node.
+- Otherwise, the workflow routes to the end.
+
+**ToolNode**
+
+Executes the requested tool and adds its result to the message state.
+
+**add_edge()**
+
+Connects the tool node back to the agent so the LLM can process the result.
+
+## 13. Run the AI Agent
+
+Now we can interact with our agent.
+
+Add the following code at the end of `main.py`:
+
+```python
+if __name__ == "__main__":
+
+    user_query = input("You: ")
+
+    result = app.invoke({
+        "messages": [
+            HumanMessage(content=user_query)
+        ]
+    })
+
+    print("\nAI Agent:")
+
+    print(result["messages"][-1].content)
+```
+
+Run the application:
+
+```bash
+python main.py
+```
+
+Example input:
+
+```text
+You: What is 25 multiplied by 12?
+```
+
+The LLM can request the calculator tool, LangGraph executes it, and the LLM uses the tool result to produce the final response.
+
+Example output:
+
+```text
+AI Agent:
+
+25 multiplied by 12 is 300.
+```
+
+The exact wording may vary.
+
+## 14. Understanding the Complete Execution Flow
+
+Let's understand what happens internally when the user enters a calculation request.
+
+```text
+1. User enters a question
+          |
+          v
+2. Agent node receives the message
+          |
+          v
+3. LLM understands the request
+          |
+          v
+4. LLM requests calculator tool
+          |
+          v
+5. tools_condition checks the response
+          |
+          v
+6. ToolNode executes calculator
+          |
+          v
+7. Calculator returns the result
+          |
+          v
+8. Result is sent back to the agent
+          |
+          v
+9. LLM generates the final response
+          |
+          v
+10. User receives the answer
+```
+
+This is an example of a tool-calling agent loop.
+
+The agent can repeat the tool interaction when additional tool calls are needed.
+
+## 15. Testing Different Requests
+
+Try these examples:
+
+**Test 1: Mathematical Calculation**
+
+```text
+What is 150 divided by 5?
+```
+
+Expected result: `30`
+
+**Test 2: Another Calculation**
+
+```text
+Calculate (20 + 10) * 5.
+```
+
+Expected result: `150`
+
+**Test 3: General Question**
+
+```text
+What is artificial intelligence?
+```
+
+The LLM should answer directly without using the calculator.
+
+**Test 4: Mixed Request**
+
+```text
+Calculate 100 * 5 and explain the result.
+```
+
+The agent can use the calculator and then explain the result.
+
+## 16. What Did We Build?
+
+We have built a basic tool-using AI agent.
+
+Let's identify the responsibilities of each component.
+
+| Component | Responsibility |
+|---|---|
+| Groq LLM | Understands requests and decides what to do |
+| Calculator | Performs mathematical calculations |
+| Tool Calling | Allows the LLM to request tool execution |
+| Agent Node | Handles LLM interaction |
+| ToolNode | Executes requested tools |
+| StateGraph | Defines the workflow |
+| Agent State | Stores conversation messages |
+| Conditional Edges | Decide the next workflow step |
+
+This is the foundation of a modern LLM-powered AI agent.
+
+## 17. Limitations of Our First Agent
+
+Our implementation is intentionally simple.
+
+It has some limitations:
+
+1. **Limited tools:** It only has a calculator.
+2. **No persistent memory:** Conversation messages are not saved between separate application runs.
+3. **No planning system:** It does not implement a separate multi-step planning strategy.
+4. **No external research:** It cannot search the internet.
+5. **No human approval:** It does not request human permission before tool execution.
+6. **No production monitoring:** It does not include logging, tracing, or evaluation.
+
+These capabilities can be added as the system becomes more advanced.
+
+## 18. Best Practices When Building AI Agents
+
+- Keep tools focused on specific tasks.
+- Give every tool a clear description.
+- Validate tool inputs before execution.
+- Never expose API keys in source code.
+- Handle API errors and tool failures.
+- Add limits to prevent endless agent loops.
+- Use human approval for sensitive actions.
+- Test the agent with different types of requests.
+- Monitor tool usage, latency, and response quality.
+
+Remember that an LLM's decision to use a tool should not be treated as authorization. The application must enforce permissions and validate actions independently.
+
+## 19. Key Takeaways
+
+In this chapter, we learned:
+
+- How to create an LLM-powered AI agent.
+- How to connect Groq with LangChain.
+- How to create a Python tool.
+- How to bind tools to an LLM.
+- How to define agent state in LangGraph.
+- How to create agent and tool nodes.
+- How conditional routing works.
+- How an agent executes a tool and uses its result.
+- How to run and test a basic AI agent.
+
+We have now built our first practical AI agent using LangGraph.
+
+This is an important step toward building more advanced agentic systems.
+
+---
+
+## What's Next?
+
+In the next chapter, we will explore how multiple AI agents can work together to complete complex tasks.
+
+**Next Topic:** [21. What Are Multi-Agent Systems?](21-what-are-multi-agent-systems.md)
