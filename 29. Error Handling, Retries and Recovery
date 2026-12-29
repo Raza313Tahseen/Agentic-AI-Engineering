@@ -1,0 +1,862 @@
+# 29. Error Handling, Retries and Recovery
+
+## 1. Introduction
+
+AI agents interact with LLMs, APIs, databases, external tools, and multiple workflow components.
+
+During execution, any of these components may fail.
+
+For example:
+
+- An LLM API may become unavailable.
+- A search API may return an error.
+- A database connection may fail.
+- A tool may receive invalid arguments.
+- An agent may generate an unexpected response.
+- A workflow may stop before completing its task.
+
+If an agent cannot handle these situations properly, it may crash, lose progress, or return an incomplete response.
+
+This is why **Error Handling, Retries and Recovery** are important parts of Agentic AI Engineering.
+
+They help developers build agent systems that can detect failures, respond safely, retry temporary operations, and continue interrupted workflows when possible.
+
+## 2. What Is Error Handling?
+
+Error handling is the process of detecting, managing, and responding to errors that occur during application execution.
+
+Instead of allowing an application to crash unexpectedly, developers use error-handling mechanisms to control what happens when something goes wrong.
+
+For example:
+
+Imagine a research agent calling an external search API.
+
+If the API is unavailable, the application should handle the failure instead of terminating the entire workflow without explanation.
+
+### Basic Error Handling Workflow
+
+```text
+       Agent Operation
+             |
+             v
+       Execute Operation
+             |
+             v
+        Error Occurred?
+             |
+         +---+---+
+         |       |
+        No      Yes
+         |       |
+         v       v
+      Continue  Handle Error
+         |       |
+         v       v
+       Result  Log / Retry /
+               Fallback /
+               Stop Safely
+```
+
+## 3. Common Errors in AI Agent Systems
+
+Agent systems can experience different types of failures.
+
+### 3.1 LLM API Errors
+
+LLM providers may return errors because of:
+
+- Invalid API keys.
+- Rate limits.
+- Quota exhaustion.
+- Service unavailability.
+- Invalid requests.
+- Request timeouts.
+
+Example:
+
+An agent sends a request to an LLM provider, but the provider temporarily becomes unavailable.
+
+### 3.2 Tool Execution Errors
+
+An agent may request a tool operation that fails during execution.
+
+Examples:
+
+- Invalid tool arguments.
+- Missing required parameters.
+- File not found.
+- Database operation failure.
+- External API error.
+
+### 3.3 Network Errors
+
+External services depend on network communication.
+
+Common problems include:
+
+- Connection refused.
+- Connection timeout.
+- DNS resolution failure.
+- Temporary network interruption.
+
+### 3.4 Data and Validation Errors
+
+Agents may receive unexpected or invalid data.
+
+Examples:
+
+- Missing fields.
+- Incorrect JSON format.
+- Invalid data types.
+- Empty API responses.
+- Unexpected tool output.
+
+### 3.5 Workflow Errors
+
+Multi-step workflows can fail because:
+
+- A required node fails.
+- An agent produces an invalid result.
+- A previous step does not return the expected state.
+- An execution limit is reached.
+- A workflow is interrupted.
+
+## 4. Python Exception Handling
+
+Python provides `try`, `except`, `else`, and `finally` for handling exceptions.
+
+### Basic Example
+
+```python
+try:
+
+    number = int("abc")
+
+    print(number)
+
+except ValueError:
+
+    print("Invalid number provided")
+```
+
+Output:
+
+```text
+Invalid number provided
+```
+
+The program handles the conversion error instead of terminating with an unhandled exception.
+
+### Understanding Exception Handling
+
+| Keyword | Purpose |
+|---|---|
+| try | Contains code that may raise an exception. |
+| except | Handles a matching exception. |
+| else | Executes when no exception occurs in the try block. |
+| finally | Executes whether an exception occurs or not. |
+
+### Example with All Four
+
+```python
+try:
+
+    number = int("100")
+
+except ValueError:
+
+    print("Invalid input")
+
+else:
+
+    print("Conversion successful:", number)
+
+finally:
+
+    print("Operation completed")
+```
+
+Output:
+
+```text
+Conversion successful: 100
+Operation completed
+```
+
+## 5. Handling Errors in Agent Tools
+
+Every agent tool should handle expected failures appropriately.
+
+For example, consider a tool that retrieves a document.
+
+```python
+def read_document(file_path):
+
+    try:
+
+        with open(file_path, "r", encoding="utf-8") as file:
+
+            return file.read()
+
+    except FileNotFoundError:
+
+        return "Error: File not found"
+
+    except PermissionError:
+
+        return "Error: Permission denied"
+```
+
+The tool handles two expected file-related errors.
+
+However, returning an error message as a normal string may make it difficult for the agent to distinguish failure from successful output.
+
+A more structured approach is to return a clear result:
+
+```python
+def read_document(file_path):
+
+    try:
+
+        with open(file_path, "r", encoding="utf-8") as file:
+
+            return {
+                "success": True,
+                "data": file.read(),
+                "error": None
+            }
+
+    except FileNotFoundError:
+
+        return {
+            "success": False,
+            "data": None,
+            "error": "File not found"
+        }
+
+    except PermissionError:
+
+        return {
+            "success": False,
+            "data": None,
+            "error": "Permission denied"
+        }
+```
+
+Structured errors help an agent or workflow decide what to do next.
+
+## 6. What Are Retries?
+
+A retry means attempting an operation again after it fails.
+
+Retries are useful when an error is temporary.
+
+For example:
+
+An agent calls an external API, but the request fails because of a temporary network problem.
+
+The application can attempt the request again instead of immediately stopping.
+
+### Basic Retry Workflow
+
+```text
+       API Request
+            |
+            v
+        Successful?
+            |
+        +---+---+
+        |       |
+       Yes      No
+        |       |
+        v       v
+      Return  Retry Limit
+      Result   Reached?
+                 |
+             +---+---+
+             |       |
+            No      Yes
+             |       |
+             v       v
+          Retry    Stop Safely
+```
+
+Retries should be limited. Repeating a failed operation indefinitely can increase cost and create additional problems.
+
+## 7. Retry Strategies
+
+Different retry strategies are used depending on the type of operation and failure.
+
+### 7.1 Immediate Retry
+
+The application attempts the operation again immediately.
+
+Example:
+
+```text
+Attempt 1: Failed
+Attempt 2: Success
+```
+
+This may be useful for certain short-lived failures, but repeatedly retrying an unavailable service can make the problem worse.
+
+### 7.2 Fixed Delay Retry
+
+The application waits for a fixed amount of time before retrying.
+
+Example:
+
+```text
+Attempt 1: Failed
+Wait 2 seconds
+Attempt 2: Failed
+Wait 2 seconds
+Attempt 3: Success
+```
+
+### 7.3 Exponential Backoff
+
+Exponential backoff increases the waiting time after each failed attempt.
+
+Example:
+
+```text
+Attempt 1: Failed
+Wait 1 second
+
+Attempt 2: Failed
+Wait 2 seconds
+
+Attempt 3: Failed
+Wait 4 seconds
+
+Attempt 4: Success
+```
+
+A basic formula is:
+
+```text
+Delay = Initial Delay * 2^(Attempt - 1)
+```
+
+In real systems, developers often add random jitter to avoid many clients retrying at the same time.
+
+### 7.4 Retry with Jitter
+
+Jitter adds a random amount of delay to retry intervals.
+
+This helps distribute requests and reduce repeated traffic spikes when many clients experience the same failure.
+
+### Retry Strategy Comparison
+
+| Strategy | Behavior | Common Use |
+|---|---|---|
+| Immediate Retry | Retry without waiting. | Certain transient failures. |
+| Fixed Delay | Wait the same duration. | Simple temporary failures. |
+| Exponential Backoff | Increase delay after failures. | API and network failures. |
+| Exponential Backoff with Jitter | Increase delay with randomness. | Distributed services. |
+
+## 8. Practical Example: Implementing Retries in Python
+
+Let's implement a simple retry mechanism.
+
+```python
+import time
+
+
+def call_api():
+
+    print("Calling API...")
+
+    # Simulate a temporary failure
+    raise ConnectionError("API temporarily unavailable")
+
+
+def retry_operation(max_retries=3):
+
+    for attempt in range(1, max_retries + 1):
+
+        try:
+
+            result = call_api()
+
+            return result
+
+        except ConnectionError as error:
+
+            print(f"Attempt {attempt} failed: {error}")
+
+            if attempt == max_retries:
+
+                print("Maximum retries reached")
+
+                return None
+
+            delay = 2 ** (attempt - 1)
+
+            print(f"Retrying in {delay} seconds...")
+
+            time.sleep(delay)
+
+
+retry_operation()
+```
+
+This example demonstrates exponential backoff with a maximum of three attempts.
+
+Because the simulated API always fails, all attempts will fail.
+
+**Production note:** Do not retry every exception. Retry only errors that may be temporary. Authentication failures, invalid requests, and quota exhaustion usually need a different response.
+
+## 9. Timeouts in Agent Systems
+
+A timeout defines the maximum amount of time an application will wait for an operation.
+
+For example:
+
+An agent calls an external API, but the API does not respond.
+
+Without a timeout, the agent may wait longer than expected.
+
+With a timeout, the application can stop waiting and handle the failure.
+
+### Example Using Requests
+
+Install the package:
+
+```bash
+pip install requests
+```
+
+Python example:
+
+```python
+import requests
+
+
+def fetch_data():
+
+    try:
+
+        response = requests.get(
+            "https://example.com",
+            timeout=5
+        )
+
+        response.raise_for_status()
+
+        return response.text
+
+    except requests.exceptions.Timeout:
+
+        print("Request timed out")
+
+    except requests.exceptions.RequestException as error:
+
+        print("Request failed:", error)
+
+
+result = fetch_data()
+```
+
+The request has a five-second timeout.
+
+Timeouts are important for:
+
+- LLM requests.
+- Search APIs.
+- Database queries.
+- External services.
+- Long-running tools.
+
+**Important:** A timeout does not always mean that the remote operation was cancelled. For operations that change data or perform transactions, verify the result before retrying.
+
+## 10. Fallback Mechanisms
+
+A fallback is an alternative action used when the primary operation fails.
+
+For example:
+
+A research agent uses one search API. If that API becomes unavailable, the system may use another approved search provider.
+
+### Basic Fallback Workflow
+
+```text
+        Primary Service
+              |
+              v
+          Successful?
+              |
+          +---+---+
+          |       |
+         Yes      No
+          |       |
+          v       v
+       Return   Fallback
+       Result   Service
+                  |
+                  v
+              Successful?
+                  |
+              +---+---+
+              |       |
+             Yes      No
+              |       |
+              v       v
+           Return   Stop Safely
+           Result
+```
+
+Examples of fallback mechanisms:
+
+- Alternative LLM provider.
+- Backup search service.
+- Cached results.
+- Read-only mode.
+- Human review.
+- Safe error response.
+
+Fallback systems should maintain the same security and data-access policies as the primary system.
+
+## 11. Circuit Breaker Pattern
+
+The Circuit Breaker pattern helps prevent an application from repeatedly calling a service that is failing.
+
+It is commonly used in distributed applications.
+
+A circuit breaker typically has three states:
+
+### 11.1 Closed
+
+Requests are allowed to reach the service.
+
+### 11.2 Open
+
+Requests are temporarily blocked because the service has experienced repeated failures.
+
+### 11.3 Half-Open
+
+The system allows a limited test request to check whether the service has recovered.
+
+### Circuit Breaker Workflow
+
+```text
+             CLOSED
+                |
+          Repeated Failures
+                |
+                v
+              OPEN
+                |
+           Wait Period
+                |
+                v
+           HALF-OPEN
+                |
+          +-----+-----+
+          |           |
+       Success      Failure
+          |           |
+          v           v
+        CLOSED       OPEN
+```
+
+This pattern helps reduce unnecessary requests and gives failing services time to recover.
+
+## 12. Checkpointing and Workflow Recovery
+
+Agentic workflows may contain multiple steps.
+
+For example:
+
+```text
+       Research Agent
+              |
+              v
+       Analysis Agent
+              |
+              v
+       Writing Agent
+              |
+              v
+       Review Agent
+              |
+              v
+         Final Report
+```
+
+Suppose the review step fails after the first three steps have completed.
+
+Should the entire workflow start again?
+
+Not necessarily.
+
+**Checkpointing** allows a workflow to save its state at defined points so that execution can resume from a saved state when supported by the framework.
+
+### How Checkpointing Helps
+
+1. The workflow starts.
+2. The research agent completes its task.
+3. The analysis agent completes its task.
+4. The workflow state is saved.
+5. A later step fails.
+6. The system can resume using the saved state.
+
+### Checkpointing in LangGraph
+
+LangGraph supports checkpointing through checkpointer implementations.
+
+Example:
+
+```python
+from typing_extensions import TypedDict
+
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
+
+
+class AgentState(TypedDict):
+    task: str
+    result: str
+
+
+def research_node(state: AgentState):
+
+    return {
+        "result": "Research completed"
+    }
+
+
+builder = StateGraph(AgentState)
+
+builder.add_node("research", research_node)
+
+builder.add_edge(START, "research")
+
+builder.add_edge("research", END)
+
+checkpointer = InMemorySaver()
+
+app = builder.compile(checkpointer=checkpointer)
+
+config = {
+    "configurable": {
+        "thread_id": "research-001"
+    }
+}
+
+result = app.invoke(
+    {"task": "Research Agentic AI", "result": ""},
+    config=config
+)
+
+print(result)
+```
+
+Here:
+
+- `InMemorySaver` stores checkpoints in memory.
+- `thread_id` identifies the workflow or conversation.
+- The checkpointer saves graph state during execution.
+
+For persistent recovery across application restarts, use a suitable durable checkpointer such as SQLite or PostgreSQL.
+
+**Important:** Checkpointing does not automatically make every failed operation safe to repeat. External side effects, such as sending emails or updating records, need additional safeguards.
+
+## 13. Idempotency in Agent Workflows
+
+Idempotency means that repeating the same operation produces the same intended result as performing it once.
+
+This is especially important when retries are used.
+
+Consider an agent that sends an email.
+
+If the first request succeeds but the response is lost, the agent may retry and accidentally send the same email twice.
+
+An idempotency mechanism can help prevent duplicate operations.
+
+Example:
+
+```text
+Request ID: email-1001
+
+First Request:
+Email sent successfully.
+
+Retry with Same Request ID:
+Existing result returned.
+No second email sent.
+```
+
+Common applications include:
+
+- Payment processing.
+- Sending emails.
+- Database updates.
+- Creating records.
+- Scheduling tasks.
+
+For operations with side effects, use unique operation identifiers and enforce deduplication at the service or database boundary.
+
+## 14. Error Handling in Multi-Agent Systems
+
+Multi-agent systems introduce additional failure scenarios because multiple agents communicate and depend on each other's results.
+
+Example:
+
+```text
+           Orchestrator
+                |
+        +-------+-------+
+        |       |       |
+        v       v       v
+     Research Analysis Writing
+       Agent    Agent   Agent
+        |       |       |
+        +-------+-------+
+                |
+                v
+             Reviewer
+```
+
+Possible failures:
+
+- Research agent does not return results.
+- Analysis agent produces invalid data.
+- Writing agent times out.
+- Reviewer rejects the output.
+- Agent communication fails.
+
+### Recommended Handling
+
+- Set timeouts for agent operations.
+- Validate results before passing them to another agent.
+- Retry temporary failures.
+- Use fallback agents when appropriate.
+- Preserve workflow state.
+- Track individual agent failures.
+- Prevent infinite retry loops.
+- Escalate unresolved failures to a human.
+
+The orchestrator should understand which tasks succeeded and which failed instead of treating the entire workflow as one undifferentiated operation.
+
+## 15. Practical Example: Structured Error Handling
+
+A useful pattern is to return structured results from tools.
+
+```python
+def divide_numbers(a, b):
+
+    try:
+
+        result = a / b
+
+        return {
+            "success": True,
+            "result": result,
+            "error": None
+        }
+
+    except ZeroDivisionError:
+
+        return {
+            "success": False,
+            "result": None,
+            "error": "Cannot divide by zero"
+        }
+
+
+response = divide_numbers(10, 0)
+
+if response["success"]:
+
+    print("Result:", response["result"])
+
+else:
+
+    print("Error:", response["error"])
+```
+
+Output:
+
+```text
+Error: Cannot divide by zero
+```
+
+Structured error results make it easier for an agent workflow to decide whether to retry, use a fallback, ask for clarification, or stop safely.
+
+## 16. Tools and Libraries for Error Handling and Recovery
+
+| Tool or Library | Purpose |
+|---|---|
+| Python Exceptions | Handling application errors |
+| Tenacity | Retry strategies and backoff |
+| Requests | HTTP requests and timeout handling |
+| HTTPX | HTTP requests with synchronous and asynchronous support |
+| LangGraph | Stateful workflows and checkpointing |
+| Redis | Caching and distributed coordination |
+| PostgreSQL | Persistent state and application data |
+| OpenTelemetry | Tracing failures across services |
+
+These tools can be combined depending on the architecture of the agent system.
+
+## 17. Best Practices for Error Handling and Recovery
+
+1. Handle expected exceptions explicitly.
+2. Use clear and structured error messages.
+3. Retry only temporary failures.
+4. Set maximum retry limits.
+5. Use exponential backoff with jitter where appropriate.
+6. Set timeouts for external operations.
+7. Implement fallback mechanisms.
+8. Use circuit breakers for repeatedly failing services.
+9. Use checkpointing for long-running workflows.
+10. Design side-effecting operations to be idempotent.
+11. Log failures with useful trace identifiers.
+12. Avoid exposing internal secrets in error messages.
+13. Validate tool results before continuing.
+14. Escalate unresolved failures when human intervention is required.
+
+## 18. Challenges in Error Handling and Recovery
+
+Some common challenges include:
+
+- **Repeated failures:** Retrying may not solve permanent problems.
+- **Duplicate operations:** Retries can repeat external actions.
+- **State inconsistency:** A workflow may fail after an external action succeeds but before its result is saved.
+- **Recovery complexity:** Multi-agent workflows may have many dependent steps.
+- **Cost:** Repeated LLM calls increase token usage and API costs.
+- **Timeout uncertainty:** A remote operation may complete even when the client times out.
+- **Fallback differences:** An alternative service may produce different results or have different capabilities.
+
+Reliable recovery requires more than simply adding retry loops. It requires careful handling of state, side effects, permissions, and failure conditions.
+
+## 19. Summary
+
+Error Handling, Retries and Recovery help AI agents continue operating safely when failures occur.
+
+Important concepts covered:
+
+- Python exception handling.
+- Common agent errors.
+- Retry strategies.
+- Exponential backoff and jitter.
+- Timeouts.
+- Fallback mechanisms.
+- Circuit Breaker pattern.
+- Checkpointing and workflow recovery.
+- Idempotency.
+- Multi-agent error handling.
+- Structured error responses.
+
+**Remember:** A reliable AI agent is not one that never fails. It is one that can detect failures, handle them safely, and recover when possible.
+
+---
+
+## What's Next?
+
+**30. Deploying Agents to Production**
+
+In the final chapter, we will learn how to move AI agents from local development environments into production, covering FastAPI, Docker, environment configuration, deployment, scaling, and monitoring.
+
+[Next: 30. Deploying Agents to Production](30-deploying-agents-to-production.md)
