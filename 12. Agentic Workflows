@@ -1,0 +1,602 @@
+# Agentic Workflows
+
+## 1. What Are Agentic Workflows?
+
+An **Agentic Workflow** is a structured process in which an AI agent performs a series of steps to achieve a specific goal.
+
+Instead of generating a response in a single step, an agentic workflow can involve:
+
+- Understanding a user request.
+- Breaking a task into smaller steps.
+- Planning actions.
+- Selecting and using tools.
+- Processing results.
+- Making decisions.
+- Repeating actions when necessary.
+- Producing a final result.
+
+For example, imagine a user asks:
+
+```text
+Research the latest developments in Generative AI
+and prepare a detailed report.
+```
+
+An agentic workflow might:
+
+1. Understand the research objective.
+2. Create a research plan.
+3. Search for relevant information.
+4. Analyze the retrieved results.
+5. Identify important findings.
+6. Review the information.
+7. Generate a final report.
+
+The complete sequence forms an agentic workflow.
+
+## 2. Why Are Agentic Workflows Important?
+
+Complex tasks often require multiple actions, decisions, and interactions with external systems.
+
+Agentic workflows organize these activities into a manageable process.
+
+They help AI applications:
+
+- Handle multi-step tasks.
+- Coordinate different tools.
+- Maintain task context.
+- Manage dependencies between actions.
+- Make decisions based on results.
+- Recover from certain failures.
+- Track execution progress.
+- Produce structured outputs.
+
+Without a defined workflow, an agent may perform unnecessary actions or fail to complete a task in the correct order.
+
+## 3. How Agentic Workflows Work
+
+An agentic workflow generally follows a cycle of understanding, planning, execution, and evaluation.
+
+### Basic Workflow
+
+```text
+          User Request
+                |
+                v
+         Understand Goal
+                |
+                v
+          Create Plan
+                |
+                v
+         Execute Actions
+                |
+                v
+         Observe Results
+                |
+                v
+         Evaluate Progress
+                |
+          +-----+-----+
+          |           |
+       Continue     Replan
+          |           |
+          v           v
+      Next Step   New Actions
+          |           |
+          +-----+-----+
+                |
+                v
+          Final Output
+```
+
+The workflow can repeat certain steps until the goal is completed or the agent determines that it cannot continue.
+
+## 4. Main Components of an Agentic Workflow
+
+An agentic workflow may contain several components.
+
+### 4.1 Input
+
+Receives the user's request or task.
+
+Example:
+
+```text
+Analyze this dataset and identify important trends.
+```
+
+### 4.2 Planning
+
+Breaks the main task into smaller steps.
+
+Example:
+
+```text
+1. Load the dataset.
+2. Inspect the columns.
+3. Check missing values.
+4. Perform data analysis.
+5. Identify trends.
+6. Prepare a report.
+```
+
+### 4.3 Reasoning and Decision-Making
+
+Evaluates available information and decides what action should happen next.
+
+### 4.4 Tool Execution
+
+Uses external tools to perform operations.
+
+Examples:
+
+- Search APIs.
+- Database queries.
+- Python functions.
+- File readers.
+- External services.
+
+### 4.5 State Management
+
+Maintains relevant information about the current execution.
+
+For example:
+
+```text
+Task: Analyze customer data
+
+Current Step: Missing Value Analysis
+
+Completed:
+- Dataset loaded
+- Columns inspected
+
+Pending:
+- Missing value analysis
+- Data visualization
+- Final report
+```
+
+### 4.6 Evaluation
+
+Checks whether the results meet the task requirements.
+
+### 4.7 Output
+
+Returns the completed result to the user.
+
+Not every workflow needs all these components. The design depends on the task's complexity.
+
+## 5. Types of Agentic Workflows
+
+Different workflows are useful for different types of tasks.
+
+Let's understand the common approaches.
+
+### 5.1 Sequential Workflow
+
+In a sequential workflow, tasks are executed one after another in a predefined order.
+
+Each step depends on the completion of the previous step.
+
+Example:
+
+```text
+       User Request
+             |
+             v
+       Data Collection
+             |
+             v
+        Data Cleaning
+             |
+             v
+        Data Analysis
+             |
+             v
+        Report Writing
+             |
+             v
+        Final Output
+```
+
+**Use cases:**
+
+- Data processing.
+- Document generation.
+- Research pipelines.
+- Step-by-step automation.
+
+**Advantages:**
+
+- Simple to understand.
+- Easy to debug.
+- Clear execution order.
+
+**Limitations:**
+
+- Can be slow for tasks that could run in parallel.
+- Failure in an earlier step may block later steps.
+
+### 5.2 Parallel Workflow
+
+In a parallel workflow, independent tasks are executed at the same time.
+
+Their results are combined after execution.
+
+Example:
+
+```text
+              User Request
+                    |
+                    v
+                Create Plan
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       Research  Research  Research
+        Topic A   Topic B   Topic C
+          |         |         |
+          +---------+---------+
+                    |
+                    v
+              Combine Results
+                    |
+                    v
+                Final Report
+```
+
+**Use cases:**
+
+- Research across multiple topics.
+- Independent data processing tasks.
+- Multiple document analysis.
+- Parallel information retrieval.
+
+**Advantages:**
+
+- Can reduce execution time.
+- Supports independent tasks.
+- Allows work to be distributed.
+
+**Limitations:**
+
+- Requires coordination.
+- Results may arrive at different times.
+- Parallel execution can increase resource usage.
+
+### 5.3 Conditional Workflow
+
+A conditional workflow uses decision rules to select the next step.
+
+Example:
+
+```text
+          User Request
+                |
+                v
+          Classify Request
+                |
+          +-----+-----+
+          |           |
+          v           v
+      Technical    General
+       Question    Question
+          |           |
+          v           v
+     Research Tool  Direct Answer
+          |           |
+          +-----+-----+
+                |
+                v
+           Final Output
+```
+
+**Use cases:**
+
+- Customer support.
+- Query classification.
+- Intelligent routing.
+- Automated decision systems.
+
+**Advantages:**
+
+- Supports different execution paths.
+- Avoids unnecessary operations.
+- Makes workflows adaptable.
+
+**Limitations:**
+
+- Requires reliable decision rules.
+- Incorrect routing can produce incorrect results.
+- Complex conditions can become difficult to maintain.
+
+### 5.4 Iterative Workflow
+
+An iterative workflow repeats certain steps until a condition is satisfied.
+
+Example:
+
+```text
+          Generate Draft
+                |
+                v
+          Review Output
+                |
+                v
+          Meets Requirements?
+             /       \
+           No         Yes
+           |           |
+           v           v
+       Improve      Final Output
+        Draft
+           |
+           +----> Review Again
+```
+
+**Use cases:**
+
+- Report generation.
+- Code generation and review.
+- Content improvement.
+- Quality checking.
+
+**Advantages:**
+
+- Supports continuous improvement.
+- Can improve output quality.
+- Allows corrections based on feedback.
+
+**Limitations:**
+
+- Repeated iterations increase cost and latency.
+- The agent may fail to converge on a good result.
+- Requires stopping conditions.
+
+### 5.5 Human-in-the-Loop Workflow
+
+A human-in-the-loop workflow includes human review or approval at important stages.
+
+Example:
+
+```text
+          User Request
+                |
+                v
+          AI Agent Plan
+                |
+                v
+          Prepare Action
+                |
+                v
+          Human Review
+                |
+           +----+----+
+           |         |
+        Approved  Rejected
+           |         |
+           v         v
+       Execute    Revise Plan
+           |
+           v
+       Final Result
+```
+
+**Use cases:**
+
+- Financial operations.
+- Important business decisions.
+- Sensitive data processing.
+- High-impact automated actions.
+
+**Advantages:**
+
+- Adds human oversight.
+- Reduces the risk of unauthorized actions.
+- Allows approval before execution.
+
+**Limitations:**
+
+- Requires human availability.
+- Can increase completion time.
+- Needs a clear approval process.
+
+## 6. Workflow Types Comparison
+
+| Workflow | Main Idea | Best Suited For |
+|---|---|---|
+| Sequential | Execute tasks in order | Step-by-step processes |
+| Parallel | Execute independent tasks together | Independent research or processing |
+| Conditional | Select a path based on a decision | Routing and classification |
+| Iterative | Repeat tasks until a condition is met | Review and improvement |
+| Human-in-the-Loop | Include human approval | Sensitive operations |
+
+A real-world agentic system can combine several workflow types.
+
+For example, a research agent might use sequential planning, parallel searches, conditional routing, and iterative review.
+
+## 7. Agentic Workflow vs Traditional Workflow
+
+Traditional workflows generally follow predefined rules and execution paths.
+
+Agentic workflows can use LLM-based reasoning to interpret tasks and make decisions during execution.
+
+| Traditional Workflow | Agentic Workflow |
+|---|---|
+| Usually follows predefined rules | Can make decisions using an LLM |
+| Often uses fixed execution paths | Can support dynamic execution paths |
+| Usually requires explicit conditions | Can interpret more flexible instructions |
+| Limited adaptability without developer changes | Can adapt based on context and results |
+| Often uses predefined functions | Can combine reasoning with tool usage |
+
+**Important:** Agentic workflows can still contain fixed steps and rules. Not every agentic workflow is fully autonomous or dynamically planned.
+
+## 8. Practical Example: AI Research Workflow
+
+Imagine building an AI research system that prepares reports about technical topics.
+
+The user asks:
+
+```text
+Research Retrieval-Augmented Generation
+and prepare a report covering its architecture,
+advantages, limitations, and applications.
+```
+
+The workflow could look like this:
+
+### Step 1: Understand the Request
+
+The agent identifies the topic and required report sections.
+
+### Step 2: Create a Plan
+
+```text
+1. Research RAG fundamentals.
+2. Find information about RAG architecture.
+3. Identify advantages.
+4. Identify limitations.
+5. Research real-world applications.
+6. Organize the findings.
+7. Review the report.
+```
+
+### Step 3: Collect Information
+
+The agent uses search tools to retrieve relevant information.
+
+### Step 4: Process Results
+
+The LLM analyzes the collected information and organizes it into categories.
+
+### Step 5: Review the Report
+
+A reviewer component checks whether the report covers all requested sections.
+
+### Step 6: Generate Final Output
+
+The system produces the research report.
+
+### Complete Workflow
+
+```text
+             User Request
+                   |
+                   v
+             Orchestrator
+                   |
+                   v
+              Task Planning
+                   |
+                   v
+             Research Agent
+                   |
+                   v
+              Search Tools
+                   |
+                   v
+             Research Results
+                   |
+                   v
+              Analysis Agent
+                   |
+                   v
+              Report Builder
+                   |
+                   v
+              Reviewer Agent
+                   |
+                   v
+             Quality Check
+                   |
+                   v
+              Final Report
+```
+
+This example combines planning, tool calling, analysis, and review into one agentic workflow.
+
+## 9. Agentic Workflows and LangGraph
+
+LangGraph is a framework for building stateful, graph-based agent workflows.
+
+It represents workflows using:
+
+- **Nodes:** Individual operations or processing steps.
+- **Edges:** Connections between operations.
+- **State:** Information shared across workflow steps.
+- **Conditional Edges:** Routing decisions based on the current state.
+- **Checkpoints:** Saved workflow state that can support recovery and continuation.
+
+For example:
+
+```text
+          START
+            |
+            v
+        Research
+            |
+            v
+        Analyze
+            |
+            v
+         Review
+            |
+       +----+----+
+       |         |
+    Approved  Needs Changes
+       |         |
+       v         v
+      END     Research
+```
+
+This structure allows developers to build workflows with branching, looping, and state management.
+
+LangGraph is especially useful when an agent needs more control over its execution process.
+
+## 10. Challenges in Agentic Workflow Design
+
+Designing reliable agentic workflows requires careful planning.
+
+| Challenge | Explanation |
+|---|---|
+| Workflow Complexity | Large workflows can be difficult to understand and maintain. |
+| Execution Failures | Individual steps or external tools may fail. |
+| State Management | Important information must be maintained between steps. |
+| Coordination | Multiple agents or tasks may require synchronization. |
+| Infinite Loops | Iterative workflows may repeat without completing. |
+| High Latency | Multiple LLM calls can slow down execution. |
+| Cost | Tool usage and model calls can increase operational costs. |
+| Evaluation | It can be difficult to determine whether the workflow completed the task correctly. |
+
+### Best Practices
+
+- Define clear workflow objectives.
+- Break complex tasks into smaller steps.
+- Use parallel execution only for independent tasks.
+- Validate important intermediate results.
+- Maintain execution state.
+- Add error handling and retry limits.
+- Define clear stopping conditions.
+- Include human approval for sensitive actions.
+- Monitor performance and execution costs.
+
+## 11. Key Takeaways
+
+- An agentic workflow organizes AI agent activities into a structured process.
+- Workflows can combine planning, reasoning, tool usage, and evaluation.
+- Sequential workflows execute tasks in order.
+- Parallel workflows execute independent tasks together.
+- Conditional workflows select actions based on decisions.
+- Iterative workflows repeat tasks to improve results.
+- Human-in-the-loop workflows include human approval.
+- LangGraph supports stateful, graph-based agent workflows.
+- Reliable workflows need validation, error handling, state management, and stopping conditions.
+
+## What's Next?
+
+Now that we understand the different types of agentic workflows, let's explore how agents perform sequential and parallel tasks in more detail.
+
+**Next Topic:** [13. Sequential and Parallel Agents](13-sequential-and-parallel-agents.md)
