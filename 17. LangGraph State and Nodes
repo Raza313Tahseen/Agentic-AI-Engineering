@@ -1,0 +1,641 @@
+# LangGraph State and Nodes
+
+## 1. Introduction
+
+In LangGraph, **State and Nodes** are two essential concepts used to build stateful AI workflows.
+
+- **State** stores the information required by the workflow.
+- **Nodes** perform operations using that information and return updates.
+
+They work together to control how information moves through an agentic application.
+
+For example, consider an AI research agent.
+
+It needs to store the user's research question, collect search results, analyze information, and generate a final report.
+
+State stores this information, while nodes perform each operation.
+
+## 2. What Is State in LangGraph?
+
+**State** is a shared data structure that stores information during graph execution.
+
+It acts as the workflow's working memory.
+
+Different nodes can access the state, read its values, and return updates to it.
+
+### Example
+
+Imagine the user asks:
+
+```text
+Research the applications of Agentic AI.
+```
+
+The workflow may maintain the following state:
+
+```python
+{
+    "question": "Research the applications of Agentic AI",
+    "search_results": "",
+    "analysis": "",
+    "final_report": ""
+}
+```
+
+As the workflow executes, different nodes update these fields.
+
+### How State Changes
+
+```text
+       Initial State
+             |
+             v
+       Research Node
+             |
+             v
+       Update Search Results
+             |
+             v
+       Analysis Node
+             |
+             v
+       Update Analysis
+             |
+             v
+       Report Node
+             |
+             v
+       Update Final Report
+             |
+             v
+         Final State
+```
+
+State allows information to be shared across multiple steps without passing every value manually between functions.
+
+## 3. Defining State Using TypedDict
+
+LangGraph commonly uses Python's `TypedDict` to define the structure of state.
+
+### Example
+
+```python
+from typing import TypedDict
+
+
+class ResearchState(TypedDict):
+    question: str
+    search_results: str
+    analysis: str
+    final_report: str
+```
+
+Explanation:
+
+| Field | Purpose |
+|---|---|
+| `question` | Stores the user's question |
+| `search_results` | Stores collected information |
+| `analysis` | Stores analyzed information |
+| `final_report` | Stores the final report |
+
+The type annotations describe the expected values. They do not automatically validate all runtime data.
+
+### Providing Initial State
+
+When invoking the graph, we provide the initial state.
+
+```python
+initial_state = {
+    "question": "What are the applications of Agentic AI?",
+    "search_results": "",
+    "analysis": "",
+    "final_report": ""
+}
+```
+
+The graph uses this state as its starting information.
+
+## 4. How Nodes Work in LangGraph
+
+**Nodes** are individual processing units in a LangGraph workflow.
+
+A node is commonly a Python function that:
+
+1. Receives the current state.
+2. Reads the information it needs.
+3. Performs an operation.
+4. Returns a state update.
+
+### Basic Node Example
+
+```python
+def research_node(state: ResearchState):
+
+    question = state["question"]
+
+    results = f"Research completed for: {question}"
+
+    return {
+        "search_results": results
+    }
+```
+
+Explanation:
+
+- The function receives the current state.
+- It reads the research question.
+- It creates a result.
+- It returns an update for `search_results`.
+
+The node does not need to return every field in the state. It can return only the fields it wants to update.
+
+## 5. Types of Operations Performed by Nodes
+
+Nodes can perform different kinds of operations depending on the application.
+
+### 5.1 LLM Node
+
+An LLM node sends information to a language model and returns the generated output.
+
+Example:
+
+```python
+def generate_answer(state: ResearchState):
+
+    question = state["question"]
+
+    # In a real application, call an LLM here.
+    answer = f"Generated answer for: {question}"
+
+    return {
+        "analysis": answer
+    }
+```
+
+This example simulates an LLM response. It does not make an actual API call.
+
+### 5.2 Tool Node
+
+A tool node performs an operation using an external tool or service.
+
+Examples:
+
+- Web search.
+- Calculator.
+- Database query.
+- File processing.
+- External API request.
+
+Example:
+
+```python
+def search_node(state: ResearchState):
+
+    query = state["question"]
+
+    # Simulated search operation.
+    results = f"Search results for: {query}"
+
+    return {
+        "search_results": results
+    }
+```
+
+In a real application, the node could call a search API and return its results.
+
+### 5.3 Custom Python Node
+
+A custom node performs normal Python operations.
+
+Example:
+
+```python
+def clean_text_node(state: ResearchState):
+
+    text = state["search_results"]
+
+    cleaned_text = text.strip()
+
+    return {
+        "search_results": cleaned_text
+    }
+```
+
+This node cleans the search result text.
+
+### 5.4 Validation Node
+
+A validation node checks whether information meets specific requirements.
+
+Example:
+
+```python
+def validate_node(state: ResearchState):
+
+    results = state["search_results"]
+
+    if results:
+        status = "Valid"
+    else:
+        status = "No results found"
+
+    return {
+        "analysis": status
+    }
+```
+
+Validation nodes can help identify missing or invalid information before the workflow continues.
+
+## 6. Adding Nodes to a StateGraph
+
+After defining the state and node functions, we register the nodes using `add_node()`.
+
+### Example
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+
+class AgentState(TypedDict):
+    message: str
+    response: str
+
+
+def process_node(state: AgentState):
+
+    message = state["message"]
+
+    return {
+        "message": message.strip()
+    }
+
+
+def response_node(state: AgentState):
+
+    message = state["message"]
+
+    return {
+        "response": f"You said: {message}"
+    }
+
+
+builder = StateGraph(AgentState)
+
+builder.add_node("process", process_node)
+builder.add_node("response", response_node)
+
+builder.add_edge(START, "process")
+builder.add_edge("process", "response")
+builder.add_edge("response", END)
+
+app = builder.compile()
+```
+
+Important points:
+
+- `StateGraph(AgentState)` defines the graph's state schema.
+- `add_node()` registers a node with a name and function.
+- `add_edge()` connects the nodes.
+- `compile()` prepares the workflow for execution.
+
+## 7. How Nodes Update State
+
+By default, nodes return partial state updates.
+
+LangGraph applies those updates to the existing state.
+
+Consider this example:
+
+```python
+def first_node(state: AgentState):
+
+    return {
+        "message": "Hello from first node"
+    }
+
+
+def second_node(state: AgentState):
+
+    message = state["message"]
+
+    return {
+        "response": message + "!"
+    }
+```
+
+Suppose the initial state is:
+
+```python
+{
+    "message": "Hello",
+    "response": ""
+}
+```
+
+After the first node:
+
+```python
+{
+    "message": "Hello from first node",
+    "response": ""
+}
+```
+
+After the second node:
+
+```python
+{
+    "message": "Hello from first node",
+    "response": "Hello from first node!"
+}
+```
+
+The second node can access the updated message from the first node.
+
+This is how information flows through a graph.
+
+## 8. State Reducers
+
+A **reducer** determines how updates to a particular state field are combined with its existing value.
+
+This is especially important when multiple nodes update the same field.
+
+For example, suppose multiple research agents produce separate results.
+
+We want to collect all results instead of replacing the previous result each time.
+
+Python's `Annotated` type can be used to associate a reducer with a state field.
+
+### Example: Adding Results to a List
+
+```python
+from typing import TypedDict, Annotated
+from operator import add
+
+
+class ResearchState(TypedDict):
+    question: str
+    results: Annotated[list[str], add]
+```
+
+Here:
+
+- `results` stores a list of research results.
+- `add` combines the existing list with the new list.
+
+Example:
+
+```python
+existing_results = ["Result 1", "Result 2"]
+new_results = ["Result 3"]
+
+combined = add(existing_results, new_results)
+
+print(combined)
+```
+
+Output:
+
+```text
+['Result 1', 'Result 2', 'Result 3']
+```
+
+### Why Are Reducers Useful?
+
+Reducers help when:
+
+- Multiple nodes contribute to the same data.
+- Parallel tasks produce independent results.
+- Conversation messages need to be accumulated.
+- Existing information should be combined instead of overwritten.
+
+**Important:** Without a custom reducer, a state field normally uses replacement behavior. When multiple parallel nodes update the same field, define an appropriate reducer to control how those updates are merged.
+
+## 9. Complete Practical Example: Research Workflow
+
+Now let's combine State and Nodes into a simple LangGraph application.
+
+Our workflow will:
+
+1. Receive a research question.
+2. Generate simulated research results.
+3. Analyze the results.
+4. Generate a final report.
+
+### Step 1: Import Components
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+```
+
+### Step 2: Define State
+
+```python
+class ResearchState(TypedDict):
+    question: str
+    search_results: str
+    analysis: str
+    final_report: str
+```
+
+### Step 3: Create Research Node
+
+```python
+def research_node(state: ResearchState):
+
+    question = state["question"]
+
+    results = (
+        f"Research information collected for: {question}. "
+        "Applications include research automation, "
+        "customer support, and software development."
+    )
+
+    return {
+        "search_results": results
+    }
+```
+
+### Step 4: Create Analysis Node
+
+```python
+def analysis_node(state: ResearchState):
+
+    results = state["search_results"]
+
+    analysis = f"Analysis of collected information: {results}"
+
+    return {
+        "analysis": analysis
+    }
+```
+
+### Step 5: Create Report Node
+
+```python
+def report_node(state: ResearchState):
+
+    analysis = state["analysis"]
+
+    report = f"""
+    RESEARCH REPORT
+
+    Question:
+    {state["question"]}
+
+    Findings:
+    {analysis}
+    """
+
+    return {
+        "final_report": report
+    }
+```
+
+### Step 6: Build the Graph
+
+```python
+builder = StateGraph(ResearchState)
+
+builder.add_node("research", research_node)
+builder.add_node("analysis", analysis_node)
+builder.add_node("report", report_node)
+
+builder.add_edge(START, "research")
+builder.add_edge("research", "analysis")
+builder.add_edge("analysis", "report")
+builder.add_edge("report", END)
+
+app = builder.compile()
+```
+
+### Step 7: Execute the Workflow
+
+```python
+result = app.invoke({
+    "question": "What are the applications of Agentic AI?",
+    "search_results": "",
+    "analysis": "",
+    "final_report": ""
+})
+
+print(result["final_report"])
+```
+
+### Expected Output
+
+```text
+RESEARCH REPORT
+
+Question:
+What are the applications of Agentic AI?
+
+Findings:
+Analysis of collected information: Research information
+collected for: What are the applications of Agentic AI?
+Applications include research automation, customer
+support, and software development.
+```
+
+This is a simplified workflow. The research and analysis functions use predefined Python text rather than actual web search or LLM calls.
+
+## 10. State vs Nodes
+
+It is important to understand the difference between these two concepts.
+
+| State | Nodes |
+|---|---|
+| Stores workflow information | Performs workflow operations |
+| Represents the current data | Represents individual processing steps |
+| Shared across graph execution | Receives and updates state |
+| Contains fields and values | Contains functions or callable operations |
+| Maintains workflow context | Changes or uses workflow context |
+
+**Simple example:**
+
+Think of an AI research workflow as a project.
+
+- State is the notebook containing all project information.
+- Nodes are the people or tasks working on that project.
+- Each node reads the required information and contributes updates.
+
+## 11. Common Mistakes
+
+### Mistake 1: Forgetting to Return State Updates
+
+Incorrect:
+
+```python
+def research_node(state):
+    results = "Research completed"
+```
+
+Correct:
+
+```python
+def research_node(state):
+    results = "Research completed"
+
+    return {
+        "search_results": results
+    }
+```
+
+A node should return the updates it wants to apply to the state.
+
+### Mistake 2: Using Incorrect State Field Names
+
+If the state defines `search_results`, the node should not try to access an undefined field such as `research_data`.
+
+Keep field names consistent.
+
+### Mistake 3: Updating the Wrong Field
+
+Make sure each node updates the field it is responsible for.
+
+### Mistake 4: Ignoring Reducers
+
+If multiple nodes need to contribute to the same state field, choose an appropriate reducer rather than assuming updates will automatically be combined.
+
+### Mistake 5: Putting Everything in One Node
+
+Avoid creating one large node that performs every operation.
+
+Divide complex tasks into smaller nodes with clear responsibilities.
+
+## 12. Best Practices
+
+- Define state fields before building the graph.
+- Use clear and descriptive field names.
+- Keep nodes focused on individual responsibilities.
+- Return only the required state updates.
+- Use reducers when updates need to be combined.
+- Validate important inputs and outputs.
+- Avoid unnecessary state fields.
+- Handle exceptions inside nodes where appropriate.
+- Keep business logic separate from graph configuration.
+- Test individual nodes before running the complete workflow.
+
+## 13. Key Takeaways
+
+- State stores information throughout a LangGraph workflow.
+- Nodes perform individual operations.
+- Nodes receive the current state and return updates.
+- State allows information to move between nodes.
+- `TypedDict` can define the structure of state.
+- `StateGraph` creates a graph using a state schema.
+- `add_node()` registers processing functions.
+- Reducers control how state updates are combined.
+- Nodes can perform LLM calls, tool operations, validation, and custom Python logic.
+- Good state and node design makes workflows easier to maintain.
+
+## What's Next?
+
+Now that we understand how state stores information and nodes perform operations, let's learn how to connect nodes and control workflow execution.
+
+We will explore normal edges, conditional edges, routing, and loops in LangGraph.
+
+**Next Topic:** [18. LangGraph Edges and Routing](18-langgraph-edges-and-routing.md)
