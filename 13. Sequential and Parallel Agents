@@ -1,0 +1,515 @@
+# Sequential and Parallel Agents
+
+## 1. Introduction
+
+AI agents can work together or perform different tasks using different execution strategies.
+
+Two common approaches are:
+
+1. **Sequential Execution:** Agents perform tasks one after another.
+2. **Parallel Execution:** Multiple agents perform independent tasks at the same time.
+
+These approaches help developers organize complex AI workflows and improve task execution.
+
+For example, imagine building an AI research system.
+
+- A Research Agent collects information.
+- A Builder Agent prepares a report.
+- A Reviewer Agent checks the report.
+
+These agents can work sequentially because each task depends on the previous result.
+
+However, if the system needs to research three independent topics, multiple Research Agents can work in parallel.
+
+## 2. What Is Sequential Agent Execution?
+
+**Sequential Agent Execution** is an approach where multiple agents perform tasks in a predefined order.
+
+Each agent receives the output of the previous agent and uses it to complete the next stage.
+
+### Example
+
+Imagine an AI system that generates research reports.
+
+It contains three agents:
+
+- Research Agent
+- Report Builder Agent
+- Reviewer Agent
+
+The workflow looks like this:
+
+```text id="n3sw5k"
+        User Request
+              |
+              v
+        Research Agent
+              |
+              v
+       Research Results
+              |
+              v
+       Builder Agent
+              |
+              v
+        Draft Report
+              |
+              v
+       Reviewer Agent
+              |
+              v
+        Final Report
+```
+
+### How It Works
+
+**Step 1: Research Agent**
+
+Searches for relevant information and collects research results.
+
+**Step 2: Builder Agent**
+
+Uses the research results to prepare a structured report.
+
+**Step 3: Reviewer Agent**
+
+Checks the report for missing information, incorrect claims, and quality issues.
+
+**Step 4: Final Output**
+
+The system returns the reviewed report.
+
+### Advantages
+
+- Easy to understand and implement.
+- Provides a clear execution order.
+- Makes task responsibilities easier to define.
+- Simplifies debugging and monitoring.
+- Useful when tasks depend on previous results.
+
+### Limitations
+
+- Total execution time can increase.
+- A failure in one stage may block later stages.
+- Agents must wait for previous tasks to finish.
+- Sequential execution may be inefficient for independent tasks.
+
+## 3. What Is Parallel Agent Execution?
+
+**Parallel Agent Execution** is an approach where multiple agents perform independent tasks simultaneously.
+
+Instead of waiting for one agent to finish before starting another, the system distributes work across agents.
+
+### Example
+
+Imagine a research system that needs information about three topics:
+
+- Machine Learning
+- Deep Learning
+- Generative AI
+
+Instead of using one agent to research all three topics sequentially, the system can assign each topic to a separate Research Agent.
+
+### Parallel Workflow
+
+```text id="b2n9xh"
+              User Request
+                    |
+                    v
+               Orchestrator
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       Research  Research  Research
+        Agent A   Agent B   Agent C
+          |         |         |
+          v         v         v
+       Results   Results   Results
+          |         |         |
+          +---------+---------+
+                    |
+                    v
+              Result Merger
+                    |
+                    v
+              Final Report
+```
+
+### How It Works
+
+**Step 1: Task Distribution**
+
+The Orchestrator Agent divides the main task into independent subtasks.
+
+**Step 2: Parallel Execution**
+
+Each Research Agent works on its assigned topic.
+
+**Step 3: Result Collection**
+
+The system collects the results from all agents.
+
+**Step 4: Result Merging**
+
+A separate component combines the collected information.
+
+**Step 5: Final Output**
+
+The system produces a combined report.
+
+### Advantages
+
+- Can reduce execution time.
+- Supports independent task execution.
+- Distributes work across multiple agents.
+- Useful for large research and analysis tasks.
+
+### Limitations
+
+- Requires coordination between agents.
+- Can increase API usage and infrastructure costs.
+- Results may arrive at different times.
+- Agents may produce duplicate or conflicting information.
+- Combining results requires additional processing.
+
+## 4. Sequential vs Parallel Execution
+
+Both approaches are useful, but their execution strategies are different.
+
+| Sequential Execution | Parallel Execution |
+|---|---|
+| Agents work one after another | Agents work simultaneously |
+| Tasks usually depend on earlier results | Tasks should be independent or have resolved dependencies |
+| Easier to coordinate | Requires synchronization |
+| Can have higher execution time | Can reduce execution time |
+| Simpler error handling | Requires handling multiple task failures |
+| Useful for dependent tasks | Useful for independent tasks |
+
+### Simple Example
+
+**Sequential:**
+
+```text id="pph21m"
+Task A → Task B → Task C → Final Result
+```
+
+**Parallel:**
+
+```text id="1xg8tt"
+         +→ Task A →+
+         |          |
+Start ---+→ Task B →+→ Final Result
+         |          |
+         +→ Task C →+
+```
+
+## 5. When Should You Use Sequential Execution?
+
+Sequential execution is useful when one task requires the output of another task.
+
+Examples:
+
+### 5.1 Research and Report Generation
+
+```text id="uyd3qf"
+Collect Information
+        |
+        v
+Analyze Information
+        |
+        v
+Prepare Report
+        |
+        v
+Review Report
+```
+
+### 5.2 Software Development
+
+```text id="fksf4p"
+Understand Requirements
+        |
+        v
+Write Code
+        |
+        v
+Run Tests
+        |
+        v
+Review Code
+```
+
+### 5.3 Document Processing
+
+```text id="4w8brq"
+Read Document
+      |
+      v
+Extract Information
+      |
+      v
+Analyze Content
+      |
+      v
+Generate Summary
+```
+
+In these examples, later tasks depend on the results of earlier tasks.
+
+## 6. When Should You Use Parallel Execution?
+
+Parallel execution is useful when multiple tasks can be performed independently.
+
+Examples:
+
+### 6.1 Multi-Topic Research
+
+```text id="xjtn87"
+             Research Task
+                   |
+         +---------+---------+
+         |         |         |
+         v         v         v
+       Topic A   Topic B   Topic C
+         |         |         |
+         v         v         v
+       Result    Result    Result
+         |         |         |
+         +---------+---------+
+                   |
+                   v
+              Final Report
+```
+
+### 6.2 Multiple Document Analysis
+
+Different agents can analyze separate documents at the same time.
+
+### 6.3 Data Analysis
+
+Different agents can independently analyze different datasets or data segments.
+
+### 6.4 Comparison Tasks
+
+Different agents can investigate separate products, technologies, or services before their findings are combined.
+
+## 7. Hybrid Execution: Combining Sequential and Parallel Agents
+
+Real-world AI systems often combine sequential and parallel execution.
+
+This approach is called a **Hybrid Workflow**.
+
+It uses parallel execution for independent tasks and sequential execution when task dependencies exist.
+
+### Example: AI Research System
+
+A user asks:
+
+```text id="tsj92k"
+Research Machine Learning, Deep Learning,
+and Generative AI. Compare all three topics
+and prepare a final report.
+```
+
+The system can:
+
+1. Use an Orchestrator to create research tasks.
+2. Run three Research Agents in parallel.
+3. Collect their results.
+4. Send the combined information to a Builder Agent.
+5. Send the draft to a Reviewer Agent.
+6. Return the final report.
+
+### Hybrid Workflow
+
+```text id="f9cf1b"
+              User Request
+                    |
+                    v
+               Orchestrator
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       Research  Research  Research
+        Agent A   Agent B   Agent C
+          |         |         |
+          +---------+---------+
+                    |
+                    v
+              Merge Results
+                    |
+                    v
+               Builder Agent
+                    |
+                    v
+              Reviewer Agent
+                    |
+                    v
+               Final Report
+```
+
+### Advantages
+
+- Combines the benefits of both approaches.
+- Reduces unnecessary waiting.
+- Supports complex workflows.
+- Makes it easier to assign specialized responsibilities.
+
+### Limitations
+
+- More complex workflow design.
+- Requires careful task coordination.
+- Needs reliable result merging.
+- Can increase overall system costs.
+
+## 8. Sequential and Parallel Execution in Python
+
+Let's understand the basic difference using Python.
+
+These examples demonstrate task execution strategies. They do not create actual AI agents.
+
+### 8.1 Sequential Execution
+
+```python id="bq5jwu"
+import time
+
+def research(topic):
+    print(f"Researching {topic}...")
+    time.sleep(2)
+    return f"Results for {topic}"
+
+
+topics = ["Machine Learning", "Deep Learning", "Generative AI"]
+
+start_time = time.time()
+
+results = []
+
+for topic in topics:
+    result = research(topic)
+    results.append(result)
+
+print(results)
+
+print("Execution Time:", time.time() - start_time)
+```
+
+The tasks execute one after another.
+
+With a two-second delay per task, the total execution time is approximately six seconds.
+
+### 8.2 Parallel Execution
+
+Python's `ThreadPoolExecutor` can execute suitable independent tasks concurrently.
+
+```python id="1qf2gr"
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+def research(topic):
+    print(f"Researching {topic}...")
+    time.sleep(2)
+    return f"Results for {topic}"
+
+
+topics = ["Machine Learning", "Deep Learning", "Generative AI"]
+
+start_time = time.time()
+
+with ThreadPoolExecutor(max_workers=3) as executor:
+    results = list(executor.map(research, topics))
+
+print(results)
+
+print("Execution Time:", time.time() - start_time)
+```
+
+The three tasks can run concurrently.
+
+With the simulated two-second delay, the total execution time is approximately two seconds, excluding overhead.
+
+**Note:** Actual execution time depends on system resources, task type, network latency, and other factors. Python threads are particularly useful for I/O-bound operations, such as waiting for API responses.
+
+## 9. Important Concepts in Parallel Agent Execution
+
+Parallel execution requires coordination and careful handling of task results.
+
+### 9.1 Task Distribution
+
+The Orchestrator assigns independent tasks to different agents.
+
+### 9.2 Concurrency
+
+Multiple tasks make progress during overlapping periods.
+
+### 9.3 Synchronization
+
+The system waits for required tasks to finish before moving to the next stage.
+
+### 9.4 Result Aggregation
+
+Results from multiple agents are combined into a single output.
+
+### 9.5 Error Handling
+
+The system must decide what to do when one or more agents fail.
+
+For example, it may retry a failed task, continue with available results, or stop the workflow.
+
+## 10. Sequential and Parallel Agents in Agentic AI Frameworks
+
+Different frameworks support these execution strategies.
+
+| Framework | Relevant Capabilities |
+|---|---|
+| LangGraph | Supports graph-based workflows, branching, parallel execution, and state management. |
+| LangChain | Provides tools and runnable abstractions for composing execution pipelines. |
+| CrewAI | Supports coordinating specialized agents and task execution. |
+| AutoGen | Provides multi-agent communication and coordination capabilities. |
+| Python | Provides concurrency tools such as `threading`, `asyncio`, and `concurrent.futures`. |
+
+The exact implementation depends on the framework and its version.
+
+## 11. Challenges in Sequential and Parallel Agent Systems
+
+| Challenge | Explanation |
+|---|---|
+| Task Dependency | Some tasks cannot start until previous tasks finish. |
+| Coordination | Multiple agents may need to share information. |
+| Synchronization | The system must know when required tasks are complete. |
+| Conflicting Results | Agents may return different conclusions. |
+| Duplicate Work | Multiple agents may investigate the same information. |
+| Failure Handling | One agent may fail while others continue. |
+| Resource Usage | Parallel execution may require more API calls and computing resources. |
+| Cost Management | More concurrent model calls can increase costs. |
+
+### Best Practices
+
+- Identify task dependencies before selecting an execution strategy.
+- Use sequential execution when outputs depend on previous steps.
+- Use parallel execution for independent tasks.
+- Assign clear responsibilities to each agent.
+- Set execution timeouts and retry limits.
+- Validate results before combining them.
+- Handle partial failures.
+- Monitor execution time and cost.
+
+## 12. Key Takeaways
+
+- Sequential execution performs tasks one after another.
+- Parallel execution performs independent tasks concurrently.
+- Sequential execution is useful when tasks depend on previous results.
+- Parallel execution can reduce waiting time for independent tasks.
+- Hybrid workflows combine both approaches.
+- Orchestrators can distribute tasks and coordinate agents.
+- Synchronization and result aggregation are important in parallel systems.
+- Python and frameworks such as LangGraph support different execution strategies.
+- Choosing the correct approach depends on task dependencies, cost, latency, and system complexity.
+
+## What's Next?
+
+Now that we understand sequential and parallel agent execution, let's explore how humans can participate in AI agent workflows through approval, feedback, and supervision.
+
+**Next Topic:** [14. Human in the Loop](14-human-in-the-loop.md)
