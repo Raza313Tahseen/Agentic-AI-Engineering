@@ -1,0 +1,492 @@
+# Human-in-the-Loop (HITL) in Agentic AI
+
+## 1. What Is Human-in-the-Loop?
+
+**Human-in-the-Loop (HITL)** is an approach in which humans participate in an AI system's workflow to review, approve, correct, or guide its actions.
+
+Instead of allowing an AI agent to make every decision independently, the system includes human supervision at important stages.
+
+For example, imagine an AI agent that can send emails on behalf of a user.
+
+The agent may:
+
+1. Understand the user's request.
+2. Draft an email.
+3. Check the recipient and message.
+4. Ask the user for approval.
+5. Send the email only after approval.
+
+This approach gives the AI agent useful capabilities while keeping humans involved in important decisions.
+
+## 2. Why Is Human-in-the-Loop Important?
+
+AI agents can make mistakes, misunderstand instructions, select incorrect tools, or generate unsupported information.
+
+Some actions can also have serious consequences if performed incorrectly.
+
+Human involvement helps:
+
+- Review important AI-generated decisions.
+- Correct incorrect information.
+- Approve sensitive actions.
+- Prevent unauthorized operations.
+- Improve output quality.
+- Provide feedback to the system.
+- Maintain accountability.
+- Build user trust.
+
+HITL is especially useful when an AI agent performs actions that affect people, finances, private information, or important business operations.
+
+## 3. How Human-in-the-Loop Works
+
+A human-in-the-loop workflow introduces a human review or approval step into the agent's execution process.
+
+### Basic Workflow
+
+```text id="3w6x8m"
+          User Request
+                |
+                v
+             AI Agent
+                |
+                v
+         Understand Task
+                |
+                v
+          Prepare Action
+                |
+                v
+          Human Review
+                |
+          +-----+-----+
+          |           |
+       Approved    Rejected
+          |           |
+          v           v
+      Execute      Revise Action
+          |           |
+          v           |
+       Result <-------+
+          |
+          v
+      Final Output
+```
+
+### Step-by-Step Process
+
+**Step 1: Receive Request**
+
+The agent receives a task from the user.
+
+**Step 2: Process Request**
+
+The LLM understands the request and determines the appropriate action.
+
+**Step 3: Prepare Action**
+
+The agent prepares a response, tool request, or proposed operation.
+
+**Step 4: Human Review**
+
+A human checks the proposed action.
+
+**Step 5: Approval or Rejection**
+
+- If approved, the application can execute the action.
+- If rejected, the agent may revise the action or request additional information.
+
+**Step 6: Final Result**
+
+The system returns the result or explains why the action was not completed.
+
+## 4. Types of Human Involvement
+
+Humans can participate in different stages of an AI workflow.
+
+### 4.1 Human Approval
+
+The system asks for permission before executing an important action.
+
+Example:
+
+```text id="i9p9c7"
+AI Agent:
+I have prepared an email to the customer.
+
+Human:
+Approve sending the email?
+
+User:
+Yes.
+
+System:
+Email sent.
+```
+
+Use case: Sending emails, making purchases, or performing sensitive operations.
+
+### 4.2 Human Review
+
+A human checks AI-generated content before it is finalized.
+
+Example:
+
+```text id="p4t2rz"
+AI Agent:
+Generated a research report.
+
+Human Reviewer:
+Checks facts, sources, and missing information.
+
+System:
+Publishes the approved report.
+```
+
+Use case: Research reports, legal documents, and business content.
+
+### 4.3 Human Feedback
+
+A human provides feedback that helps improve the system's output.
+
+Example:
+
+```text id="d6j8nk"
+AI Agent:
+Generated a response.
+
+Human:
+The answer contains incorrect information.
+
+AI Agent:
+Revises the response using the feedback.
+```
+
+Use case: Customer support, content generation, and data analysis.
+
+### 4.4 Human Correction
+
+A human directly corrects information or an AI-generated result.
+
+Example:
+
+```text id="f5q7wy"
+AI Agent:
+Identified a document as an invoice.
+
+Human:
+This document is actually a purchase order.
+
+System:
+Updates the classification.
+```
+
+Use case: Document processing and data labeling.
+
+### 4.5 Human Escalation
+
+The agent transfers a task to a human when it cannot handle the request reliably or when a policy requires human intervention.
+
+Example:
+
+```text id="a2r8cv"
+Customer Request
+       |
+       v
+  AI Support Agent
+       |
+       v
+Can Resolve Issue?
+       |
+    +--+--+
+    |     |
+   Yes    No
+    |     |
+    v     v
+ Answer  Human Support
+           Agent
+```
+
+Use case: Complex customer support issues and exceptional situations.
+
+## 5. When Should Human-in-the-Loop Be Used?
+
+Not every AI action requires human approval.
+
+HITL is particularly useful when an action is sensitive, difficult to reverse, or has significant consequences.
+
+| Situation | Human Involvement |
+|---|---|
+| Sending an important email | Approval before sending |
+| Making a financial transaction | Authorization before execution |
+| Generating a research report | Review important claims |
+| Deleting important files | Confirmation before deletion |
+| Handling complex customer complaints | Human escalation |
+| Making high-impact decisions | Appropriate human oversight |
+
+The level of supervision should depend on the potential impact and risk of the action.
+
+## 6. Human-in-the-Loop vs Human-on-the-Loop vs Human-out-of-the-Loop
+
+These concepts describe different levels of human involvement in AI systems.
+
+### 6.1 Human-in-the-Loop
+
+Humans actively participate in important decisions or approve actions before execution.
+
+Example: A user approves an AI-generated payment request before it is processed.
+
+### 6.2 Human-on-the-Loop
+
+The AI system performs tasks while a human supervises its operation and can intervene when necessary.
+
+Example: A human operator monitors an automated quality inspection system and intervenes when an issue occurs.
+
+### 6.3 Human-out-of-the-Loop
+
+The system performs its assigned operations without routine human intervention during execution.
+
+Example: An automated system performs a predefined, low-risk data-processing task.
+
+### Comparison
+
+| Approach | Human Role | Example |
+|---|---|---|
+| Human-in-the-Loop | Reviews or approves actions | Approving an email before sending |
+| Human-on-the-Loop | Monitors and intervenes when needed | Supervising an automated process |
+| Human-out-of-the-Loop | No routine intervention during execution | Automated data processing |
+
+These approaches represent different levels of supervision. Human-out-of-the-loop operation should not be confused with having no human responsibility for designing, deploying, or monitoring the system.
+
+## 7. Practical Example: Email Assistant
+
+Imagine building an AI email assistant.
+
+The user asks:
+
+```text id="h7z1mc"
+Write an email to the recruiter confirming
+my interest in the interview.
+```
+
+The agent prepares an email and asks for approval before sending it.
+
+### Workflow
+
+```text id="m6j2kp"
+           User Request
+                 |
+                 v
+            AI Agent
+                 |
+                 v
+           Draft Email
+                 |
+                 v
+          Validate Details
+                 |
+                 v
+           Human Review
+                 |
+           +-----+-----+
+           |           |
+        Approved    Rejected
+           |           |
+           v           v
+       Send Email   Edit Draft
+           |           |
+           v           |
+      Send Result <----+
+```
+
+### Example Python Implementation
+
+The following example demonstrates a simple human approval step.
+
+```python id="g5v9wx"
+def prepare_email(recipient, subject, message):
+    return {
+        "recipient": recipient,
+        "subject": subject,
+        "message": message
+    }
+
+
+def request_approval(email):
+    print("Email Preview")
+    print("Recipient:", email["recipient"])
+    print("Subject:", email["subject"])
+    print("Message:", email["message"])
+
+    approval = input("Approve sending? (yes/no): ")
+
+    return approval.lower() == "yes"
+
+
+def send_email(email):
+    print("Email sending approved.")
+    print("Sending email to:", email["recipient"])
+
+
+email = prepare_email(
+    recipient="recruiter@example.com",
+    subject="Interview Confirmation",
+    message="Thank you for the opportunity."
+)
+
+if request_approval(email):
+    send_email(email)
+else:
+    print("Email was not sent.")
+```
+
+This is an educational simulation. The `send_email()` function only prints a message; it does not connect to an actual email service.
+
+In a real application, the email service should execute the sending operation only after authorization and approval.
+
+## 8. Human-in-the-Loop in LangGraph
+
+LangGraph supports human-in-the-loop workflows through mechanisms such as:
+
+- Interrupts.
+- Checkpointing.
+- State management.
+- Resume operations.
+
+An agent workflow can pause before a sensitive operation and wait for human input.
+
+### Example Workflow
+
+```text id="u4j7pk"
+             START
+               |
+               v
+          Generate Plan
+               |
+               v
+         Prepare Action
+               |
+               v
+       Interrupt for Review
+               |
+         +-----+-----+
+         |           |
+      Approved    Rejected
+         |           |
+         v           v
+      Execute      Revise
+         |           |
+         v           |
+        END <--------+
+```
+
+A simplified LangGraph example:
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.types import interrupt, Command
+from langgraph.checkpoint.memory import InMemorySaver
+
+
+class AgentState(TypedDict):
+    action: str
+    result: str
+
+
+def prepare_action(state: AgentState):
+    return {
+        "action": "Send an email to the recruiter",
+        "result": ""
+    }
+
+
+def human_review(state: AgentState):
+    approved = interrupt({
+        "message": "Review this action before execution",
+        "action": state["action"]
+    })
+
+    if approved:
+        return {"result": "Approved"}
+    
+    return {"result": "Rejected"}
+
+
+def execute_action(state: AgentState):
+    if state["result"] == "Approved":
+        return {"result": "Action executed"}
+
+    return {"result": "Action not executed"}
+
+
+builder = StateGraph(AgentState)
+
+builder.add_node("prepare", prepare_action)
+builder.add_node("review", human_review)
+builder.add_node("execute", execute_action)
+
+builder.add_edge(START, "prepare")
+builder.add_edge("prepare", "review")
+builder.add_edge("review", "execute")
+builder.add_edge("execute", END)
+
+checkpointer = InMemorySaver()
+
+app = builder.compile(checkpointer=checkpointer)
+```
+
+The workflow pauses at the interrupt and requires a resume operation with human input.
+
+A real deployment must also provide a persistent checkpointer, a thread identifier, and application logic to resume the workflow safely. The example illustrates the interrupt mechanism rather than a complete runnable approval application.
+
+## 9. Benefits of Human-in-the-Loop
+
+| Benefit | Explanation |
+|---|---|
+| Better Control | Humans can approve important actions. |
+| Error Detection | People can identify incorrect AI outputs. |
+| Safety | Sensitive operations can require authorization. |
+| Accountability | Important decisions can be reviewed. |
+| Improved Quality | Human feedback can improve results. |
+| Trust | Users have greater control over automated actions. |
+
+## 10. Challenges and Limitations
+
+HITL also introduces some challenges.
+
+| Challenge | Explanation |
+|---|---|
+| Human Dependency | Workflows may wait for human responses. |
+| Increased Latency | Approval steps can slow execution. |
+| Scalability | Reviewing every action may become difficult. |
+| Inconsistent Decisions | Different reviewers may make different decisions. |
+| Operational Cost | Human review requires time and resources. |
+| Poor Approval Design | Users may approve actions without carefully reviewing them. |
+
+### Best Practices
+
+- Require approval for sensitive or irreversible actions.
+- Clearly explain what the agent wants to do.
+- Show relevant information before requesting approval.
+- Provide approve, reject, and edit options.
+- Record important approval decisions.
+- Set timeouts and escalation procedures.
+- Avoid unnecessary approval requests for low-risk operations.
+- Enforce permissions in the application, not only through prompts.
+
+## 11. Key Takeaways
+
+- Human-in-the-Loop introduces human supervision into AI workflows.
+- Humans can approve, review, correct, or guide agent actions.
+- HITL is useful for sensitive and high-impact operations.
+- Human-in-the-Loop, Human-on-the-Loop, and Human-out-of-the-Loop describe different levels of involvement.
+- LangGraph supports human review through interrupts and checkpointing.
+- HITL improves control, safety, and accountability.
+- Approval workflows can increase latency and operational effort.
+- Human supervision should be designed according to the risk of each action.
+
+## What's Next?
+
+Now that we understand how humans can supervise AI agents, let's explore common design patterns used to build reliable and effective agentic systems.
+
+**Next Topic:** [15. Agentic Design Patterns](15-agentic-design-patterns.md)
